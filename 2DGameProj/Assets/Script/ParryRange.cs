@@ -7,9 +7,13 @@ public class ParryRange : MonoBehaviour
     [SerializeField] private LineRenderer rangeLine;
     [SerializeField] private LineRenderer directionLine;
 
+    [Header("Collider")]
+    [SerializeField] private CircleCollider2D rangeCollider;
+
     [Header("Parry Settings")]
-    [SerializeField] private float radius = 1.5f;
-    [SerializeField] private float parryAngle = 90f;
+    [SerializeField] private float radius = 0.8f;
+    [SerializeField] private float parryAngle = 80f;
+    [SerializeField] private float arcOffset = 0.04f;
     [SerializeField] private int segments = 100;
 
     private float currentAngle = 90f;
@@ -18,6 +22,12 @@ public class ParryRange : MonoBehaviour
     {
         DrawCircle();
         DrawArc();
+
+        if (rangeCollider != null)
+        {
+            rangeCollider.radius = radius;
+            rangeCollider.isTrigger = true;
+        }
     }
 
     void Update()
@@ -25,7 +35,7 @@ public class ParryRange : MonoBehaviour
         UpdateDirection();
     }
 
-    // WASD 입력 처리
+    // WASD 4방향 입력 처리
     void UpdateDirection()
     {
         Keyboard keyboard = Keyboard.current;
@@ -49,7 +59,7 @@ public class ParryRange : MonoBehaviour
         DrawArc();
     }
 
-    // 파란색 패링 범위 그리기
+    // 파란색 원 생성
     void DrawCircle()
     {
         rangeLine.useWorldSpace = false;
@@ -58,17 +68,19 @@ public class ParryRange : MonoBehaviour
 
         for (int i = 0; i < segments; i++)
         {
-            float angle = 360f / segments * i;
+            float angle = 360f * i / segments;
             float rad = angle * Mathf.Deg2Rad;
 
             float x = Mathf.Cos(rad) * radius;
             float y = Mathf.Sin(rad) * radius;
 
-            rangeLine.SetPosition(i, new Vector3(x, y, 0));
+            rangeLine.SetPosition(
+                i, new Vector3(x, y, 0)
+            );
         }
     }
 
-    // 노란색 방어 방향 그리기
+    // 노란색 호 생성
     void DrawArc()
     {
         directionLine.useWorldSpace = false;
@@ -76,17 +88,36 @@ public class ParryRange : MonoBehaviour
         directionLine.positionCount = segments + 1;
 
         float startAngle = currentAngle - parryAngle / 2f;
-        float arcRadius = radius + 0.08f;
+        float arcRadius = radius + arcOffset;
 
         for (int i = 0; i <= segments; i++)
         {
-            float angle = startAngle + parryAngle * i / segments;
+            float angle =
+                startAngle + parryAngle * i / segments;
+
             float rad = angle * Mathf.Deg2Rad;
 
             float x = Mathf.Cos(rad) * arcRadius;
             float y = Mathf.Sin(rad) * arcRadius;
 
-            directionLine.SetPosition(i, new Vector3(x, y, 0));
+            directionLine.SetPosition(
+                i, new Vector3(x, y, 0)
+            );
         }
+    }
+
+    public float GetCurrentAngle()
+    {
+        return currentAngle;
+    }
+
+    public float GetParryAngle()
+    {
+        return parryAngle;
+    }
+
+    public float GetRadius()
+    {
+        return radius;
     }
 }

@@ -2,39 +2,69 @@ using UnityEngine;
 
 public class EnemyAttack : MonoBehaviour
 {
-    [SerializeField] private Transform player;
-    [SerializeField] private Transform firePoint;
+    [Header("Attack Settings")]
     [SerializeField] private GameObject projectilePrefab;
+    [SerializeField] private Transform centerPoint;
+    [SerializeField] private float attackInterval = 3f;
 
-    [SerializeField] private float attackInterval = 2f;
+    private PlayerController player;
+    private float attackTimer;
 
-    private float timer = 0f;
-
-    private void Update()
+    void Start()
     {
-        timer += Time.deltaTime;
+        player = FindFirstObjectByType<PlayerController>();
+        attackTimer = 0f;
 
-        if (timer >= attackInterval)
+        if (player == null)
+            Debug.LogError("PlayerController 연결 오류");
+
+        if (centerPoint == null)
+            Debug.LogError("Enemy CenterPoint 연결 오류");
+
+        if (projectilePrefab == null)
+            Debug.LogError("Projectile Prefab 연결 오류");
+    }
+
+    void Update()
+    {
+        if (player == null) return;
+
+        attackTimer += Time.deltaTime;
+
+        if (attackTimer >= attackInterval)
         {
-            Attack();
-            timer = 0f;
+            Fire();
+            attackTimer = 0f;
         }
     }
 
-    public void Attack()
+    void Fire()
     {
-        Vector2 direction =
-            player.position - firePoint.position;
+        Transform targetPoint = player.GetCenterPoint();
 
-        GameObject obj = Instantiate(
+        if (targetPoint == null ||
+            centerPoint == null ||
+            projectilePrefab == null)
+            return;
+
+        // Enemy 중심에서 Player 중심으로 방향 계산
+        Vector2 direction =
+            (targetPoint.position - centerPoint.position)
+            .normalized;
+
+        // Enemy의 CenterPoint에서 투사체 생성
+        GameObject projectile = Instantiate(
             projectilePrefab,
-            firePoint.position,
+            centerPoint.position,
             Quaternion.identity
         );
 
-        Projectile projectile =
-            obj.GetComponent<Projectile>();
+        Projectile projectileScript =
+            projectile.GetComponent<Projectile>();
 
-        projectile.Launch(direction);
+        if (projectileScript != null)
+        {
+            projectileScript.Initialize(direction);
+        }
     }
 }

@@ -2,29 +2,33 @@ using UnityEngine;
 
 public class Projectile : MonoBehaviour
 {
-    [SerializeField] private float speed = 5f;
-    [SerializeField] private float lifeTime = 10f;
+    [Header("Projectile Settings")]
+    [SerializeField] private float speed = 3f;
+    [SerializeField] private float lifeTime = 5f;
 
-    private Rigidbody2D rb;
+    private Vector2 direction;
 
-    private void Awake()
+    void Start()
     {
-        rb = GetComponent<Rigidbody2D>();
-    }
-
-    public void Launch(Vector2 direction)
-    {
-        rb.linearVelocity = direction.normalized * speed;
-
         Destroy(gameObject, lifeTime);
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    public void Initialize(Vector2 newDirection)
     {
-        if (other.CompareTag("Player"))
-        {
-            Debug.Log("플레이어 피격");
-            Destroy(gameObject);
-        }
+        direction = newDirection.normalized;
+
+        // 투사체 이미지 회전
+        float angle =
+            Mathf.Atan2(direction.y, direction.x)
+            * Mathf.Rad2Deg;
+
+        transform.rotation =
+            Quaternion.Euler(0, 0, angle);
+    }
+
+    void Update()
+    {
+        transform.position +=
+            (Vector3)direction * speed * Time.deltaTime;
     }
 }
