@@ -29,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1095694552324631235}
@@ -110,9 +110,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af1880f3488fc4543b6b0386bbd7bcaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
+  fireballSprite: {fileID: 1095694552324631235}
+  rotationOffset: 60
   speed: 5
   lifeTime: 10
   reflectMultiplier: 1.5
+  damage: 1
 --- !u!1001 &4875199994284593702
 PrefabInstance:
   m_ObjectHideFlags: 0
