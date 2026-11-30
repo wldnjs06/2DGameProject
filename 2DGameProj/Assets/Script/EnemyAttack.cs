@@ -3,17 +3,18 @@ using UnityEngine;
 public class EnemyAttack : MonoBehaviour
 {
     [Header("Attack Settings")]
-    [SerializeField] private GameObject projectilePrefab;
-    [SerializeField] private Transform centerPoint;
-    [SerializeField] private float attackInterval = 3f;
+    [SerializeField] private GameObject projectilePrefab; // 투사체 프리팹
+    [SerializeField] private Transform centerPoint; // 캐릭터 기준점(캐릭터 중앙)
+    [SerializeField] private float attackInterval = 3f; // 공격 간격
 
-    private PlayerController player;
-    private float attackTimer;
+    private PlayerController player; // 플레이어의 PlayerController 컴포넌트
+    private float attackTimer; // 마지막 타이머 초기화 이후 경과 시간
 
     void Start()
     {
-        player = FindFirstObjectByType<PlayerController>();
-        attackTimer = 0f;
+        
+        player = FindFirstObjectByType<PlayerController>(); //PlayerController 컴포넌트 반환
+        attackTimer = 0f; //공격 타이머 초기화
 
         if (player == null)
             Debug.LogError("PlayerController 연결 오류");
@@ -27,44 +28,46 @@ public class EnemyAttack : MonoBehaviour
 
     void Update()
     {
+        //플레이어 존재 확인
         if (player == null) return;
-
+        //프레임 간 경과 시간 누적
         attackTimer += Time.deltaTime;
 
         if (attackTimer >= attackInterval)
         {
-            Fire();
-            attackTimer = 0f;
+            Fire(); // 공격 실행
+            attackTimer = 0f; // 타이머 초기화
         }
     }
 
+     // 투사체 발사 메서드
     void Fire()
     {
+        //타겟(플레이어)의 중심 정보 저장
         Transform targetPoint = player.GetCenterPoint();
 
-        if (targetPoint == null ||
-            centerPoint == null ||
-            projectilePrefab == null)
+        if (targetPoint == null || centerPoint == null || projectilePrefab == null)
             return;
 
-        // Enemy 중심에서 Player 중심으로 방향 계산
-        Vector2 direction =
-            (targetPoint.position - centerPoint.position)
-            .normalized;
+        //적의 중심점에서 플레이어의 중심점으로 향하는 단위 벡터 계산
+        //적과 플레이어 사이의 거리가 투사체의 이동 속도에 영향을 주지 않도록 방향 벡터를 정규화
+        Vector2 direction = (targetPoint.position - centerPoint.position).normalized;
 
-        // Enemy의 CenterPoint에서 투사체 생성
+        //투사체 객체 생성
         GameObject projectile = Instantiate(
-            projectilePrefab,
-            centerPoint.position,
-            Quaternion.identity
+            projectilePrefab, //투사체 프리펩
+            centerPoint.position, // 투사체가 생성될 월드 좌표
+            Quaternion.identity // 기본 회전 상태
         );
 
-        Projectile projectileScript =
-            projectile.GetComponent<Projectile>();
+        // 생성된 투사체의 Fireball 컴포넌트 가져오기
+        Fireball fireball = projectile.GetComponent<Fireball>();
 
-        if (projectileScript != null)
+        //투사체 초기화
+        if (fireball != null)
         {
-            projectileScript.Initialize(direction);
+            //투사체에 이동 방향과 발사자의 중심점 정보 전달
+            fireball.Initialize(direction, centerPoint);
         }
     }
 }
