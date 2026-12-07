@@ -165,8 +165,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e356571db04c3634688bbc4831e8ab28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParryRange
-  radiusTolerance: 0.3
+  radiusTolerance: 0.5
   angleTolerance: 10
+  widthMultiplier: 3
+  effectDuration: 0.2
   rangeLine: {fileID: 107086994}
   directionLine: {fileID: 1193590264}
   rangeCollider: {fileID: 0}

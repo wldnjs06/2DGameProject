@@ -1,11 +1,19 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System.Collections;
 
 public class ParryRange : MonoBehaviour
 {
     [Header("Parry Tolerance")]
     [SerializeField] private float radiusTolerance = 0.3f; // 반지름 판정 허용 범위
     [SerializeField] private float angleTolerance = 10f; // 각도 판정 허용 범위
+
+    [Header("Parry Effect Settings")]
+    [SerializeField] private float widthMultiplier = 3f;
+    [SerializeField] private float effectDuration = 0.2f;
+
+    private float originalWidth;
+    private Coroutine parryEffectCoroutine;
 
     [Header("Line Renderer")]
     [SerializeField] private LineRenderer rangeLine; // 전체 패링 범위를 표시하는 파란색 원
@@ -36,6 +44,8 @@ public class ParryRange : MonoBehaviour
             // 물리적 충돌 반응 없이 충돌 감지가 가능하도록 설정
             rangeCollider.isTrigger = true;
         }
+
+        originalWidth = rangeLine.widthMultiplier;
     }
 
     void Update()
@@ -126,7 +136,15 @@ public class ParryRange : MonoBehaviour
             // 투사체가 확장된 방어 각도 범위 안에 있으면 반사
             if (angleDifference <= detectionAngle)
             {
-                fireball.Reflect(); // 투사체 반사 실행
+                if (!fireball.IsReflected) // 투사체 반사 실행
+                {
+                    fireball.Reflect();
+
+                    if (fireball.IsReflected)
+                    {
+                        PlayParryEffect();
+                    }
+                } 
                 success = true; // 패링 성공 상태로 변경
             }
         }
@@ -226,5 +244,48 @@ public class ParryRange : MonoBehaviour
     public float GetRadius()
     {
         return radius;
+    }
+
+    public void PlayParryEffect()
+    {
+        // 이전 효과가 실행 중이면 중단
+        if (parryEffectCoroutine != null)
+        {
+            StopCoroutine(parryEffectCoroutine);
+        }
+
+        // 패링 효과 실행
+        parryEffectCoroutine = StartCoroutine(ParryEffect());
+    }
+    private IEnumerator ParryEffect()
+    {
+        float elapsed = 0f;
+
+        // 패링 성공 순간의 최대 두께
+        float maxWidth = originalWidth * widthMultiplier;
+
+        // 즉시 두께 증가
+        rangeLine.widthMultiplier = maxWidth;
+
+        // 점차 원래 두께로 복구
+        while (elapsed < effectDuration)
+        {
+            float t = elapsed / effectDuration;
+
+            rangeLine.widthMultiplier = Mathf.SmoothStep(
+                maxWidth,
+                originalWidth,
+                t
+            );
+
+            elapsed += Time.unscaledDeltaTime;
+
+            yield return null;
+        }
+
+        // 원래 두께로 복구
+        rangeLine.widthMultiplier = originalWidth;
+
+        parryEffectCoroutine = null;
     }
 }
