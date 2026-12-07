@@ -10,6 +10,12 @@ public class Fireball : MonoBehaviour
     [SerializeField] private float lifeTime = 5f; // 투사체 생존 시간(초)
     [SerializeField] private float reflectMultiplier = 1.5f; // 반사 후 속도 증가 배율
     [SerializeField] private int damage = 1; // 투사체 데미지
+    [Header("Reflect Color Settings")]
+    [Range(0f, 1f)]
+    [SerializeField] private float reflectBrightness = 0.45f;
+
+    private SpriteRenderer spriteRenderer;
+    private Color originalColor;
 
     private Vector2 direction; // 투사체의 이동 방향
     private Transform ownerCenterPoint; // 투사체를 발사한 적의 중심점
@@ -38,6 +44,15 @@ public class Fireball : MonoBehaviour
 
         // 이동 방향에 맞게 투사체 회전
         UpdateRotation();
+    }
+    private void Awake()
+    {
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        if (spriteRenderer != null)
+        {
+            originalColor = spriteRenderer.color;
+        }
     }
 
     void Update()
@@ -73,8 +88,13 @@ public class Fireball : MonoBehaviour
         // 반사 후 투사체의 이동 속도 증가
         speed *= reflectMultiplier;
 
+        // 반사 후 명도 감소
+        ChangeReflectColor();
+
         // 변경된 이동 방향에 맞게 투사체 회전
         UpdateRotation();
+
+
     }
 
     // 투사체의 충돌 감지 및 피격 판정 메서드
@@ -156,5 +176,18 @@ public class Fireball : MonoBehaviour
             Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
         fireballSprite.rotation = Quaternion.Euler(0, 0, angle + rotationOffset);
+    }
+
+    private void ChangeReflectColor()
+    {
+        if (spriteRenderer == null)
+            return;
+
+        spriteRenderer.color = new Color(
+            originalColor.r * reflectBrightness,
+            originalColor.g * reflectBrightness,
+            originalColor.b * reflectBrightness,
+            originalColor.a
+        );
     }
 }

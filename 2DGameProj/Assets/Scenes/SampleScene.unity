@@ -2284,6 +2284,7 @@ GameObject:
   - component: {fileID: 1067212093}
   - component: {fileID: 1067212096}
   - component: {fileID: 1067212095}
+  - component: {fileID: 1067212097}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -2382,6 +2383,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHP: 3
+--- !u!114 &1067212097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1067212092}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e63f28d6fce6a7c43aebbc9fef2a0b84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitEffect
+  hitColor: {r: 1, g: 0, b: 0, a: 1}
+  effectDuration: 0.05
 --- !u!1 &1193590262
 GameObject:
   m_ObjectHideFlags: 0
@@ -2537,6 +2552,7 @@ GameObject:
   - component: {fileID: 1196001466}
   - component: {fileID: 1196001468}
   - component: {fileID: 1196001467}
+  - component: {fileID: 1196001469}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2661,6 +2677,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   maxHP: 5
+--- !u!114 &1196001469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196001462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e63f28d6fce6a7c43aebbc9fef2a0b84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitEffect
+  hitColor: {r: 1, g: 0, b: 0, a: 1}
+  effectDuration: 0.05
 --- !u!1 &1384895404
 GameObject:
   m_ObjectHideFlags: 0

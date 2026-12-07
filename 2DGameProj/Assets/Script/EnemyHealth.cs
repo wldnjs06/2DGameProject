@@ -6,8 +6,12 @@ public class EnemyHealth : MonoBehaviour
 
     private int currentHP; // 현재 체력
 
+    private HitEffect hitEffect; 
+
     void Awake()
     {
+        hitEffect = GetComponent<HitEffect>();
+
         currentHP = maxHP;
     }
 
@@ -18,6 +22,11 @@ public class EnemyHealth : MonoBehaviour
 
         // 현재 체력 감소 (최솟값 0)
         currentHP = Mathf.Max(0, currentHP - damage);
+
+        if (hitEffect != null)
+        {
+            hitEffect.PlayHitEffect();
+        }
 
         Debug.Log("적 피격! HP: " + currentHP);
 
