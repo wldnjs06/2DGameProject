@@ -1,7 +1,7 @@
 using UnityEngine;
-using System.Collections;
 using System.Collections.Generic;
 
+[DefaultExecutionOrder(1000)]
 public class HitEffect : MonoBehaviour
 {
     [Header("Hit Color Settings")]
@@ -11,7 +11,8 @@ public class HitEffect : MonoBehaviour
     private List<SpriteRenderer> spriteRenderers = new();
     private List<Color> originalColors = new();
 
-    private Coroutine hitCoroutine;
+    private bool isFlashing = false;
+    private float effectEndTime;
 
     private void Awake()
     {
@@ -29,21 +30,56 @@ public class HitEffect : MonoBehaviour
         }
     }
 
+    // 피격 효과 시작
     public void PlayHitEffect()
     {
-        if (hitCoroutine != null)
+        // 효과 시작 전 기존 색상 저장
+        if (!isFlashing)
         {
-            StopCoroutine(hitCoroutine);
+            for (int i = 0; i < spriteRenderers.Count; i++)
+            {
+                if (spriteRenderers[i] != null)
+                {
+                    originalColors[i] =
+                        spriteRenderers[i].color;
+                }
+            }
         }
 
-        hitCoroutine = StartCoroutine(HitFlash());
+        isFlashing = true;
+
+        // 연속 피격 시 효과 지속 시간 갱신
+        effectEndTime =
+            Time.unscaledTime + effectDuration;
+
+        ApplyHitColor();
     }
 
-    private IEnumerator HitFlash()
+    // Animator 갱신 이후 색상 적용
+    private void LateUpdate()
     {
-        // 캐릭터 색상을 빨간색으로 변경
+        if (!isFlashing)
+            return;
+
+        // 효과 지속 시간이 끝나면 색상 복구
+        if (Time.unscaledTime >= effectEndTime)
+        {
+            StopHitEffect();
+            return;
+        }
+
+        // 피격 효과가 지속되는 동안 빨간색 유지
+        ApplyHitColor();
+    }
+
+    // 피격 색상 적용
+    private void ApplyHitColor()
+    {
         for (int i = 0; i < spriteRenderers.Count; i++)
         {
+            if (spriteRenderers[i] == null)
+                continue;
+
             spriteRenderers[i].color = new Color(
                 hitColor.r,
                 hitColor.g,
@@ -51,16 +87,28 @@ public class HitEffect : MonoBehaviour
                 originalColors[i].a
             );
         }
+    }
 
-        // 짧은 시간 동안 빨간색 유지
-        yield return new WaitForSecondsRealtime(effectDuration);
+    // 피격 효과 종료 및 기존 색상 복구
+    public void StopHitEffect()
+    {
+        if (!isFlashing)
+            return;
 
-        // 기존 색상으로 복구
+        isFlashing = false;
+
         for (int i = 0; i < spriteRenderers.Count; i++)
         {
-            spriteRenderers[i].color = originalColors[i];
+            if (spriteRenderers[i] != null)
+            {
+                spriteRenderers[i].color =
+                    originalColors[i];
+            }
         }
+    }
 
-        hitCoroutine = null;
+    private void OnDisable()
+    {
+        StopHitEffect();
     }
 }

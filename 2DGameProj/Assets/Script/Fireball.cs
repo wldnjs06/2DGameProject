@@ -351,6 +351,8 @@ public class Fireball : MonoBehaviour
     private void ReflectProjectile()
     {
         IsReflected = true;
+        // 패링 성공 효과음 재생
+        SoundManager.Instance?.PlayParry();
         waitingSecondParry = false;
 
         // 기본 반사 방향은 기존 이동 방향의 반대

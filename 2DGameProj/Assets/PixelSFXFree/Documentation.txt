@@ -1,0 +1,32 @@
+Pixel SFX Free
+
+Documentation. 30 sounds as WAV (48 kHz, 24-bit, mono; gem, gem_big, boom_big, heal, teleport, level_complete, game_over in stereo), one AudioClip each, a folder
+per kind:
+
+  coins/ (6)
+    coin_bright, coin_double, gem, gem_big, heart, key
+  movement/ (6)
+    jump_classic, jump_high, jump_double, land, dash, bounce
+  shooting/ (3)
+    laser_01, shot_classic, charge
+  explosions/ (2)
+    explosion_01, boom_big
+  hits/ (3)
+    hurt, enemy_hit, death
+  powerups/ (3)
+    powerup_arp, extra_life, heal
+  ui/ (4)
+    select, confirm, cancel, error
+  magic/ (1)
+    teleport
+  jingles/ (2)
+    level_complete, game_over
+
+  Demo/PixelSFXFreeDemo.unity   a button per sound
+
+Play one with AudioSource.PlayOneShot(clip). The WAVs import in any Unity version; the demo
+scene needs Unity 6.3 or later.
+
+
+Each file carries its type's prefix (T_ texture, M_ material, PF_ prefab, L_ scene, SH_ shader, AN_ clip,
+AC_ controller, A_ audio, SM_ mesh, F_ font, DA_ data asset); this guide names files without it.

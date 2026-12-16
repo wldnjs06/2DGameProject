@@ -21,21 +21,24 @@ public class EnemyHealth : MonoBehaviour
     [Header("Death Settings")]
     [SerializeField] private Color deadColor = Color.gray;
 
-    // 선택 사항: 완전한 무채색 표현용 머티리얼
+    // 선택 사항: 무채색 표현용 머티리얼
     [SerializeField] private Material grayscaleMaterial;
 
     private int currentHealth;
 
     private Coroutine hideHealthBarCoroutine;
 
+    // 빨간색 피격 효과
+    private HitEffect hitEffect;
+
     // 적의 공격 컴포넌트
     private EnemyAttack enemyAttack;
     private bool originalAttackEnabled;
 
-    // 적을 구성하는 스프라이트
+    // 캐릭터를 구성하는 스프라이트
     private SpriteRenderer[] spriteRenderers;
 
-    // 기존 이미지 색상 및 머티리얼 저장
+    // 기존 색상 및 머티리얼 저장
     private Color[] originalColors;
     private Material[] originalMaterials;
 
@@ -43,8 +46,17 @@ public class EnemyHealth : MonoBehaviour
     private Collider2D[] enemyColliders;
     private bool[] originalColliderStates;
 
+    // ========================================
+    // 체력 상태 반환
+    // ========================================
+
     public int CurrentHealth => currentHealth;
+    public int MaxHealth => maxHealth;
     public bool IsDead => currentHealth <= 0;
+
+    // ========================================
+    // 초기화
+    // ========================================
 
     private void Awake()
     {
@@ -64,6 +76,9 @@ public class EnemyHealth : MonoBehaviour
                 GetComponentInChildren<CharacterAnimation>(true);
         }
 
+        // 피격 효과 컴포넌트 탐색
+        hitEffect = GetComponent<HitEffect>();
+
         // 공격 컴포넌트 탐색
         enemyAttack = GetComponent<EnemyAttack>();
 
@@ -76,13 +91,17 @@ public class EnemyHealth : MonoBehaviour
         spriteRenderers =
             GetComponentsInChildren<SpriteRenderer>(true);
 
-        originalColors = new Color[spriteRenderers.Length];
-        originalMaterials = new Material[spriteRenderers.Length];
+        originalColors =
+            new Color[spriteRenderers.Length];
 
-        // 기존 색상과 머티리얼 저장
+        originalMaterials =
+            new Material[spriteRenderers.Length];
+
+        // 기존 색상 및 머티리얼 저장
         for (int i = 0; i < spriteRenderers.Length; i++)
         {
-            originalColors[i] = spriteRenderers[i].color;
+            originalColors[i] =
+                spriteRenderers[i].color;
 
             originalMaterials[i] =
                 spriteRenderers[i].sharedMaterial;
@@ -146,21 +165,25 @@ public class EnemyHealth : MonoBehaviour
         // 잘못된 객체 연결 방지
         if (healthCanvas != null &&
             (healthCanvas == gameObject ||
-            !healthCanvas.transform.IsChildOf(transform)))
+             !healthCanvas.transform.IsChildOf(transform)))
         {
-            Debug.LogError(name + ": HealthCanvas 연결 오류");
+            Debug.LogError(
+                name + ": HealthCanvas 연결 오류"
+            );
 
             healthCanvas = null;
         }
 
         if (healthCanvas == null || healthBar == null)
         {
-            Debug.LogWarning(name + ": 체력바 연결 오류");
+            Debug.LogWarning(
+                name + ": 체력바 연결 오류"
+            );
         }
     }
 
     // ========================================
-    // 피격 처리
+    // 적 피격 처리
     // ========================================
 
     public void TakeDamage(int damage)
@@ -174,10 +197,16 @@ public class EnemyHealth : MonoBehaviour
             0,
             currentHealth - damage
         );
+        
+        // 적 피격 효과음 재생
+        SoundManager.Instance?.PlayEnemyHit();
 
         UpdateHealthBar();
 
-        Debug.Log(name + " HP: " + currentHealth);
+        Debug.Log(
+            name + " HP: " +
+            currentHealth + " / " + maxHealth
+        );
 
         // 체력이 0이면 사망 처리
         if (IsDead)
@@ -186,10 +215,16 @@ public class EnemyHealth : MonoBehaviour
             return;
         }
 
-        // 일반 피격 애니메이션 재생
+        // 피격 애니메이션 재생
         if (characterAnimation != null)
         {
             characterAnimation.PlayHit();
+        }
+
+        // 빨간색 피격 효과 재생
+        if (hitEffect != null)
+        {
+            hitEffect.PlayHitEffect();
         }
 
         // 피격 시 체력바 표시
@@ -203,6 +238,13 @@ public class EnemyHealth : MonoBehaviour
     private void Die()
     {
         Debug.Log(name + " 사망");
+
+        // 기존 피격 효과 종료
+        // 사망 색상이 원래 색상으로 복구되는 문제 방지
+        if (hitEffect != null)
+        {
+            hitEffect.StopHitEffect();
+        }
 
         // 체력바 숨기기
         HideHealthBar();
@@ -238,27 +280,31 @@ public class EnemyHealth : MonoBehaviour
         ChangeDeadColor();
 
         // 객체 자체는 비활성화하지 않음
+        // 다음 라운드까지 화면에 유지
     }
 
     // ========================================
-    // 사망 애니메이션
+    // 사망 애니메이션 재생
     // ========================================
 
     private void PlayDeathAnimation()
     {
         if (animator == null)
         {
-            Debug.LogWarning(name + ": Animator 연결 오류");
+            Debug.LogWarning(
+                name + ": Animator 연결 오류"
+            );
+
             return;
         }
 
-        // Animator 활성화 및 재생 속도 초기화
+        // Animator 활성화
         animator.enabled = true;
         animator.speed = 1f;
 
         // 기존 Trigger 초기화
         foreach (AnimatorControllerParameter parameter
-                in animator.parameters)
+                 in animator.parameters)
         {
             if (parameter.type ==
                 AnimatorControllerParameterType.Trigger)
@@ -277,7 +323,9 @@ public class EnemyHealth : MonoBehaviour
         // SPUM 사망 애니메이션 실행
         animator.SetTrigger("4_Death");
 
-        Debug.Log(name + ": 사망 애니메이션 실행 요청");
+        Debug.Log(
+            name + ": 사망 애니메이션 실행 요청"
+        );
     }
 
     // ========================================
@@ -295,11 +343,12 @@ public class EnemyHealth : MonoBehaviour
 
             if (grayscaleMaterial != null)
             {
-                // 무채색 머티리얼이 연결된 경우 사용
+                // 무채색 머티리얼 적용
                 spriteRenderers[i].sharedMaterial =
                     grayscaleMaterial;
 
-                spriteRenderers[i].color = original;
+                spriteRenderers[i].color =
+                    original;
             }
             else
             {
@@ -315,24 +364,45 @@ public class EnemyHealth : MonoBehaviour
     }
 
     // ========================================
+    // 사망 색상 유지
+    // ========================================
+
+    private void LateUpdate()
+    {
+        // Animator가 색상을 변경하더라도
+        // 사망 상태에서는 회색 유지
+        if (IsDead)
+        {
+            ChangeDeadColor();
+        }
+    }
+
+    // ========================================
     // 라운드 시작 시 체력 초기화 및 부활
     // ========================================
 
     public void ResetHealth()
     {
+        // 남아 있는 피격 효과 제거
+        if (hitEffect != null)
+        {
+            hitEffect.StopHitEffect();
+        }
+
         // 적 객체 활성화
         gameObject.SetActive(true);
 
         // 체력 초기화
         currentHealth = maxHealth;
 
-        // 기존 이미지 색상 및 머티리얼 복구
+        // 기존 색상 및 머티리얼 복구
         RestoreOriginalColor();
 
         // 공격 기능 복구
         if (enemyAttack != null)
         {
-            enemyAttack.enabled = originalAttackEnabled;
+            enemyAttack.enabled =
+                originalAttackEnabled;
         }
 
         // 기존 충돌 판정 상태 복구
@@ -348,8 +418,14 @@ public class EnemyHealth : MonoBehaviour
         // 사망 상태 해제 및 대기 애니메이션 재생
         if (animator != null)
         {
-            animator.SetBool("isDeath", false);
+            animator.enabled = true;
+            animator.speed = 1f;
 
+            animator.SetBool("isDeath", false);
+            animator.SetBool("1_Move", false);
+            animator.SetBool("5_Debuff", false);
+
+            // 기존 Trigger 초기화
             foreach (AnimatorControllerParameter parameter
                      in animator.parameters)
             {
@@ -360,8 +436,7 @@ public class EnemyHealth : MonoBehaviour
                 }
             }
 
-            animator.speed = 1f;
-
+            // 대기 애니메이션 재생
             animator.Play(
                 "Base Layer.IDLE",
                 0,
@@ -377,7 +452,7 @@ public class EnemyHealth : MonoBehaviour
     }
 
     // ========================================
-    // 기존 색상 복구
+    // 기존 색상 및 머티리얼 복구
     // ========================================
 
     private void RestoreOriginalColor()
@@ -418,6 +493,7 @@ public class EnemyHealth : MonoBehaviour
         if (healthCanvas == null)
             return;
 
+        // 기존 체력바 숨기기 코루틴 종료
         if (hideHealthBarCoroutine != null)
         {
             StopCoroutine(hideHealthBarCoroutine);
@@ -425,6 +501,7 @@ public class EnemyHealth : MonoBehaviour
             hideHealthBarCoroutine = null;
         }
 
+        // 체력바 활성화
         healthCanvas.SetActive(true);
 
         if (healthBar != null)
@@ -434,6 +511,7 @@ public class EnemyHealth : MonoBehaviour
 
         UpdateHealthBar();
 
+        // 일정 시간 후 체력바 숨기기
         hideHealthBarCoroutine =
             StartCoroutine(HideHealthBarAfterDelay());
     }

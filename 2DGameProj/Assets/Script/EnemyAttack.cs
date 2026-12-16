@@ -85,6 +85,8 @@ public class EnemyAttack : MonoBehaviour
             centerPoint,
             target
         );
+        // 적 공격 효과음 재생
+        SoundManager.Instance?.PlayEnemyAttack();
 
         // 공격 애니메이션 실행
         if (characterAnimation != null)

@@ -114,9 +114,9 @@ MonoBehaviour:
   doubleParryTime: 0.5
   fireballSprite: {fileID: 1095694552324631235}
   rotationOffset: 60
-  speed: 1.5
-  lifeTime: 10
-  reflectMultiplier: 1.5
+  speed: 2
+  lifeTime: 3
+  reflectMultiplier: 3.5
   damage: 1
   reflectBrightness: 0.45
 --- !u!1001 &4875199994284593702
