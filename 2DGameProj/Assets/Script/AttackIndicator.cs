@@ -1,32 +1,67 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class AttackIndicator : MonoBehaviour
 {
-    [SerializeField] private GameObject attackBubble;
+    [Header("Attack Indicator UI")]
+    [SerializeField] private GameObject bubbleRoot;
+    [SerializeField] private Image attackImage;
 
     private void Awake()
     {
+        // 게임 시작 시 말풍선과 공격 이미지 숨기기
         HideOrder();
     }
 
-    public void ShowAttack()
+    // 공격 유형에 맞는 말풍선 표시
+    public void ShowAttack(GameObject projectilePrefab)
     {
-        if (attackBubble == null)
+        if (projectilePrefab == null ||
+            attackImage == null ||
+            bubbleRoot == null)
         {
-            Debug.LogError(name + ": Canvas 연결 안 됨");
             return;
         }
 
-        attackBubble.SetActive(true);
+        // 공격 프리팹 내부의 SpriteRenderer 탐색
+        SpriteRenderer projectileRenderer =
+            projectilePrefab.GetComponentInChildren<SpriteRenderer>(true);
 
-        Debug.Log(name + ": 말풍선 활성화");
+        if (projectileRenderer == null ||
+            projectileRenderer.sprite == null)
+        {
+            Debug.LogWarning("공격 프리팹의 이미지가 없습니다.");
+
+            HideOrder();
+            return;
+        }
+
+        // 공격 이미지 및 색상 설정
+        attackImage.sprite = projectileRenderer.sprite;
+        attackImage.color = projectileRenderer.color;
+
+        // 원본 이미지 비율 유지
+        attackImage.preserveAspect = true;
+        attackImage.enabled = true;
+
+        // 말풍선 표시
+        bubbleRoot.SetActive(true);
+
+        // 공격 이미지 표시
+        attackImage.gameObject.SetActive(true);
     }
 
+    // 말풍선과 공격 이미지 숨기기
     public void HideOrder()
     {
-        if (attackBubble != null)
+        if (bubbleRoot != null)
         {
-            attackBubble.SetActive(false);
+            bubbleRoot.SetActive(false);
+        }
+
+        if (attackImage != null)
+        {
+            attackImage.gameObject.SetActive(false);
         }
     }
 }

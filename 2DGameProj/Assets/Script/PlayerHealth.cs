@@ -1,56 +1,68 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class PlayerHealth : MonoBehaviour
 {
-    [SerializeField] private int maxHP = 5; // 최대 체력
+    [Header("Health Settings")]
+    [SerializeField] private int maxHealth = 10;
 
-    private int currentHP; // 현재 체력
-    private HitEffect hitEffect; 
+    [Header("Health UI")]
+    [SerializeField] private Slider healthBar;
 
-    void Awake()
+    private int currentHealth;
+
+    public int CurrentHealth => currentHealth;
+    public bool IsDead => currentHealth <= 0;
+
+    private void Awake()
     {
-        hitEffect = GetComponent<HitEffect>();
+        currentHealth = maxHealth;
 
-        currentHP = maxHP;
+        UpdateHealthBar();
     }
 
-    // 플레이어 피격 처리
+    // 플레이어 데미지 처리
     public void TakeDamage(int damage)
     {
-        if (currentHP <= 0) return;
+        if (IsDead)
+            return;
 
-        // 현재 체력 감소 (최솟값 0)
-        currentHP = Mathf.Max(0, currentHP - damage);
+        currentHealth = Mathf.Max(
+            0,
+            currentHealth - damage
+        );
 
-        if (hitEffect != null)
-        {
-            hitEffect.PlayHitEffect();
-        }
+        UpdateHealthBar();
 
-        Debug.Log("플레이어 피격! HP: " + currentHP);
+        Debug.Log("Player HP: " + currentHealth);
 
-        // 체력이 0이면 게임 오버 처리
-        if (currentHP <= 0)
+        if (IsDead)
         {
             Die();
         }
     }
 
-    // 플레이어 사망 처리
-    void Die()
+    // 플레이어 사망
+    private void Die()
     {
-        Debug.Log("Game Over");
+        Debug.Log("플레이어 사망");
     }
 
-    // 현재 체력 반환
-    public int GetCurrentHP()
+    // 라운드 시작 시 체력 초기화
+    public void ResetHealth()
     {
-        return currentHP;
+        currentHealth = maxHealth;
+
+        UpdateHealthBar();
     }
 
-    // 최대 체력 반환
-    public int GetMaxHP()
+    // 체력바 갱신
+    private void UpdateHealthBar()
     {
-        return maxHP;
+        if (healthBar == null)
+            return;
+
+        healthBar.maxValue = maxHealth;
+        healthBar.value = currentHealth;
     }
 }
