@@ -9,6 +9,10 @@ public class AttackManager : MonoBehaviour
     [SerializeField] private float roundStartDelay = 2f;
     [SerializeField] private float roundClearDelay = 2f;
 
+    // 라운드 클리어 효과음 재생 지연 시간
+    [Min(0f)]
+    [SerializeField] private float roundClearSoundDelay = 0.5f;
+
     [Header("Player")]
     [SerializeField] private PlayerHealth playerHealth;
 
@@ -46,17 +50,18 @@ public class AttackManager : MonoBehaviour
 
     public int CurrentRound => currentRound;
     public int CurrentPhase => currentPhase;
+
     public bool IsGameOver => isGameOver;
     public bool IsVictory => isVictory;
 
-    // UI에 표시할 전체 라운드 수
+    // 전체 라운드 수
     public int MaxRound => maxRound;
 
-    // UI에 표시할 전체 적의 수
+    // 전체 적의 수
     public int TotalEnemies =>
         enemies != null ? enemies.Length : 0;
 
-    // UI에 표시할 살아 있는 적의 수
+    // 살아 있는 적의 수 반환
     public int GetRemainingEnemyCount()
     {
         int count = 0;
@@ -121,11 +126,15 @@ public class AttackManager : MonoBehaviour
             if (enemy == null ||
                 enemy.GetComponent<EnemyHealth>() == null)
             {
-                Debug.LogError("Enemy 또는 EnemyHealth 연결 오류");
+                Debug.LogError(
+                    "Enemy 또는 EnemyHealth 연결 오류"
+                );
+
                 return;
             }
         }
 
+        // 전체 게임 진행 시작
         StartCoroutine(GameLoop());
     }
 
@@ -159,14 +168,14 @@ public class AttackManager : MonoBehaviour
                 List<EnemyAttack> attackOrder =
                     CreateAttackOrder();
 
-                // 공격 순서 및 공격 유형을 미리 결정
+                // 공격 순서 및 공격 유형 미리 결정
                 List<PlannedAttack> attackPlan =
                     CreateAttackPlan(attackOrder);
 
-                // 말풍선을 이용한 공격 유형 및 순서 예고
+                // 말풍선을 이용한 공격 예고
                 yield return PreviewAttackOrder(attackPlan);
 
-                // 결정된 공격 계획에 따라 순차 공격 실행
+                // 결정된 공격 계획에 따라 순차 공격
                 yield return ExecuteAttackOrder(attackPlan);
 
                 // 라운드 종료 조건 확인
@@ -179,6 +188,7 @@ public class AttackManager : MonoBehaviour
                 // 다음 페이즈로 전환
                 currentPhase++;
 
+                // 다음 페이즈까지 대기
                 yield return new WaitForSeconds(cycleInterval);
             }
 
@@ -189,12 +199,47 @@ public class AttackManager : MonoBehaviour
                 yield break;
             }
 
+            // 모든 적을 처치한 경우 라운드 클리어
             Debug.Log("ROUND " + currentRound + " CLEAR");
 
-            // 다음 라운드 준비
+            // 마지막 라운드가 아닌 경우
             if (currentRound < maxRound)
             {
-                yield return new WaitForSeconds(roundClearDelay);
+                // 전체 라운드 전환 대기 시간
+                float totalDelay = Mathf.Max(
+                    0f, roundClearDelay
+                );
+
+                // 효과음 지연 시간이 전체 대기 시간을
+                // 초과하지 않도록 제한
+                float soundDelay = Mathf.Clamp(
+                    roundClearSoundDelay,
+                    0f,
+                    totalDelay
+                );
+
+                // 라운드 클리어 효과음 재생 전 대기
+                if (soundDelay > 0f)
+                {
+                    yield return new WaitForSeconds(
+                        soundDelay
+                    );
+                }
+
+                // 라운드 클리어 효과음 재생
+                SoundManager.Instance?.PlayRoundClear();
+
+                // 남은 라운드 전환 대기 시간 계산
+                float remainingDelay =
+                    totalDelay - soundDelay;
+
+                // 남은 시간만큼 대기
+                if (remainingDelay > 0f)
+                {
+                    yield return new WaitForSeconds(
+                        remainingDelay
+                    );
+                }
             }
         }
 
@@ -235,6 +280,7 @@ public class AttackManager : MonoBehaviour
             }
         }
 
+        // 모든 공격 예고 말풍선 숨기기
         HideAllIndicators();
     }
 
@@ -256,8 +302,8 @@ public class AttackManager : MonoBehaviour
             }
         }
 
-        // Fisher-Yates Shuffle
-        // 공격 순서를 무작위로 섞음
+        // Fisher-Yates Shuffle을 이용한
+        // 공격 순서 무작위 결정
         for (int i = attackOrder.Count - 1; i > 0; i--)
         {
             int randomIndex = Random.Range(0, i + 1);
@@ -313,10 +359,11 @@ public class AttackManager : MonoBehaviour
 
         foreach (PlannedAttack attack in attackPlan)
         {
+            // 플레이어 사망 여부 확인
             if (playerHealth.IsDead)
                 break;
 
-            // 사망한 적 제외
+            // 사망한 적은 공격 예고에서 제외
             if (!IsEnemyAlive(attack.enemy))
                 continue;
 
@@ -327,16 +374,22 @@ public class AttackManager : MonoBehaviour
             // 실제 발사할 공격 프리팹의 이미지 표시
             if (indicator != null)
             {
-                indicator.ShowAttack(attack.projectilePrefab);
+                indicator.ShowAttack(
+                    attack.projectilePrefab
+                );
+
+                // 말풍선 등장 효과음 재생
+                SoundManager.Instance?.PlayAttackPreview();
             }
 
+            // 다음 말풍선 표시까지 대기
             yield return new WaitForSeconds(previewInterval);
         }
 
         // 모든 공격 예고 후 대기
         yield return new WaitForSeconds(previewEndDelay);
 
-        // 공격 시작 전 말풍선 숨기기
+        // 공격 시작 전 모든 말풍선 숨기기
         HideAllIndicators();
     }
 
@@ -360,7 +413,7 @@ public class AttackManager : MonoBehaviour
             if (!IsEnemyAlive(attack.enemy))
                 continue;
 
-            // 공격 프리팹 확인
+            // 공격 프리팹 연결 확인
             if (attack.projectilePrefab == null)
             {
                 Debug.LogWarning("공격 프리팹 연결 오류");
@@ -379,6 +432,7 @@ public class AttackManager : MonoBehaviour
             );
 
             // 현재 투사체가 사라질 때까지 대기
+            // 한 번에 하나의 투사체만 존재하도록 제한
             while (currentProjectile != null &&
                    currentProjectile.activeInHierarchy &&
                    !playerHealth.IsDead)
@@ -386,7 +440,7 @@ public class AttackManager : MonoBehaviour
                 yield return null;
             }
 
-            // 플레이어가 사망한 경우 투사체 제거
+            // 플레이어 사망 시 남아 있는 투사체 제거
             if (playerHealth.IsDead)
             {
                 RemoveCurrentProjectile();
@@ -410,7 +464,8 @@ public class AttackManager : MonoBehaviour
 
     private AttackType SelectAttackType()
     {
-        // 첫 번째 페이즈는 새로 추가된 공격만 사용
+        // 첫 번째 페이즈에서는
+        // 새로 추가된 공격만 사용
         if (currentPhase == 1)
         {
             switch (currentRound)
@@ -429,6 +484,7 @@ public class AttackManager : MonoBehaviour
             }
         }
 
+        // 현재 라운드에서 사용 가능한 공격 유형
         AttackType[] availableTypes;
 
         switch (currentRound)
@@ -481,7 +537,8 @@ public class AttackManager : MonoBehaviour
 
             default:
 
-                // 5라운드는 모든 공격 유형 무작위 사용
+                // 5라운드부터는 모든 공격 유형을
+                // 첫 페이즈부터 무작위로 사용
                 availableTypes = new AttackType[]
                 {
                     AttackType.Normal,
@@ -495,12 +552,13 @@ public class AttackManager : MonoBehaviour
                 ];
         }
 
-        // 1~4라운드는 사용 가능한 공격 유형 순환
+        // 1~4라운드에서는 공격 유형 순환
         AttackType selectedType =
             availableTypes[
                 attackTypeIndex % availableTypes.Length
             ];
 
+        // 다음 공격 유형으로 이동
         attackTypeIndex++;
 
         return selectedType;
@@ -549,7 +607,8 @@ public class AttackManager : MonoBehaviour
         if (enemyHealth == null)
             return false;
 
-        // 사망한 적이 화면에 남아 있어도 제외
+        // 사망한 적이 화면에 남아 있어도
+        // 살아 있는 적의 수에서 제외
         return !enemyHealth.IsDead;
     }
 
@@ -603,11 +662,19 @@ public class AttackManager : MonoBehaviour
 
     private void GameOver()
     {
+        // 중복 실행 방지
+        if (isGameOver)
+            return;
+
         isGameOver = true;
         isVictory = false;
 
+        // 남아 있는 투사체 및 말풍선 제거
         RemoveCurrentProjectile();
         HideAllIndicators();
+
+        // 게임 오버 효과음 재생
+        SoundManager.Instance?.PlayGameOver();
 
         Debug.Log("GAME OVER");
     }
@@ -618,11 +685,19 @@ public class AttackManager : MonoBehaviour
 
     private void GameClear()
     {
+        // 중복 실행 방지
+        if (isGameOver)
+            return;
+
         isGameOver = true;
         isVictory = true;
 
+        // 남아 있는 투사체 및 말풍선 제거
         RemoveCurrentProjectile();
         HideAllIndicators();
+
+        // 게임 클리어 효과음 재생
+        SoundManager.Instance?.PlayGameClear();
 
         Debug.Log("GAME CLEAR!");
     }

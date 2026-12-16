@@ -71,6 +71,15 @@ public class ParryRange : MonoBehaviour
 
     void Update()
     {
+        // 플레이어 사망 시 입력 차단
+        PlayerHealth playerHealth =
+            GetComponentInParent<PlayerHealth>();
+
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            return;
+        }
+
         UpdateDirection();
 
         Keyboard keyboard = Keyboard.current;

@@ -5,13 +5,21 @@ public class SoundManager : MonoBehaviour
 {
     public static SoundManager Instance { get; private set; }
 
-    [Header("Sound Effects")]
+    [Header("Combat Sound Effects")]
     [SerializeField] private AudioClip enemyAttackSound;
     [SerializeField] private AudioClip enemyHitSound;
     [SerializeField] private AudioClip playerHitSound;
     [SerializeField] private AudioClip parrySound;
 
-    [Header("Volume Settings")]
+    [Header("Game Result Sound Effects")]
+    [SerializeField] private AudioClip roundClearSound;
+    [SerializeField] private AudioClip gameOverSound;
+    [SerializeField] private AudioClip gameClearSound;
+
+    [Header("Attack Preview Sound")]
+    [SerializeField] private AudioClip attackPreviewSound;
+
+    [Header("Combat Volume Settings")]
     [Range(0f, 1f)]
     [SerializeField] private float enemyAttackVolume = 0.6f;
 
@@ -24,7 +32,25 @@ public class SoundManager : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float parryVolume = 1f;
 
+    [Header("Game Result Volume Settings")]
+    [Range(0f, 1f)]
+    [SerializeField] private float roundClearVolume = 0.8f;
+
+    [Range(0f, 1f)]
+    [SerializeField] private float gameOverVolume = 1f;
+
+    [Range(0f, 1f)]
+    [SerializeField] private float gameClearVolume = 1f;
+
+    [Header("Attack Preview Volume Settings")]
+    [Range(0f, 1f)]
+    [SerializeField] private float attackPreviewVolume = 0.5f;
+
     private AudioSource audioSource;
+
+    // ========================================
+    // 초기화
+    // ========================================
 
     private void Awake()
     {
@@ -44,6 +70,10 @@ public class SoundManager : MonoBehaviour
         audioSource.loop = false;
         audioSource.spatialBlend = 0f;
     }
+
+    // ========================================
+    // 전투 효과음
+    // ========================================
 
     // 적 공격 효과음
     public void PlayEnemyAttack()
@@ -69,12 +99,51 @@ public class SoundManager : MonoBehaviour
         PlaySound(parrySound, parryVolume);
     }
 
+    // ========================================
+    // 게임 진행 및 결과 효과음
+    // ========================================
+
+    // 라운드 클리어 효과음
+    public void PlayRoundClear()
+    {
+        PlaySound(roundClearSound, roundClearVolume);
+    }
+
+    // 게임 오버 효과음
+    public void PlayGameOver()
+    {
+        PlaySound(gameOverSound, gameOverVolume);
+    }
+
+    // 게임 클리어 효과음
+    public void PlayGameClear()
+    {
+        PlaySound(gameClearSound, gameClearVolume);
+    }
+
+    // ========================================
+    // 공격 예고 효과음
+    // ========================================
+
+    // 말풍선 등장 효과음
+    public void PlayAttackPreview()
+    {
+        PlaySound(
+            attackPreviewSound,
+            attackPreviewVolume
+        );
+    }
+
+    // ========================================
     // 효과음 재생
+    // ========================================
+
     private void PlaySound(AudioClip clip, float volume)
     {
         if (clip == null || audioSource == null)
             return;
 
+        // 여러 효과음이 동시에 재생될 수 있도록 설정
         audioSource.PlayOneShot(clip, volume);
     }
 
