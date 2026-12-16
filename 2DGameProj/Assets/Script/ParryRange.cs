@@ -4,6 +4,14 @@ using System.Collections;
 
 public class ParryRange : MonoBehaviour
 {
+    [Header("Parry Impact Settings")]
+    [SerializeField] private GameObject parryImpactPrefab;
+
+    [Min(0.01f)]
+    [SerializeField] private float impactLifeTime = 0.3f;
+
+    [Min(0.01f)]
+    [SerializeField] private float impactScale = 1f;
     [Header("Parry Indicator Settings")]
     [SerializeField] private float normalArcWidth = 0.05f;
     [SerializeField] private float activeArcWidth = 0.30f;
@@ -249,10 +257,16 @@ public class ParryRange : MonoBehaviour
             if (!IsParryable(fireball, center))
                 continue;
 
-            // 투사체 패링 실행
+            // 패링이 발생한 위치 저장
+            Vector3 impactPosition = fireball.transform.position;
+
+            // 투사체 패링
             fireball.Reflect();
 
-            // 반사 성공 시 파란색 원의 패링 효과 실행
+            // 충돌 이펙트 생성
+            SpawnParryImpact(impactPosition);
+
+            // 기존 파란색 링 강조 효과
             if (fireball.IsReflected)
             {
                 PlayParryEffect();
@@ -409,5 +423,24 @@ public class ParryRange : MonoBehaviour
         rangeLine.widthMultiplier = originalWidth;
 
         parryEffectCoroutine = null;
+    }
+    // 패링 충돌 이펙트 생성
+    private void SpawnParryImpact(Vector3 position)
+    {
+        if (parryImpactPrefab == null)
+            return;
+
+        // 투사체가 패링된 위치에 이펙트 생성
+        GameObject impact = Instantiate(
+            parryImpactPrefab,
+            position,
+            Quaternion.identity
+        );
+
+        // 이펙트 크기 조절
+        impact.transform.localScale *= impactScale;
+
+        // 일정 시간 이후 이펙트 제거
+        Destroy(impact, impactLifeTime);
     }
 }

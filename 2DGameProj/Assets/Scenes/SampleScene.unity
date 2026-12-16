@@ -176,6 +176,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e356571db04c3634688bbc4831e8ab28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParryRange
+  parryImpactPrefab: {fileID: 2141155346250013175, guid: 303941fc445f3834393621a4953ba7c0, type: 3}
+  impactLifeTime: 0.3
+  impactScale: 1
   normalArcWidth: 0.05
   activeArcWidth: 0.12
   activeArcAngle: 120
@@ -3530,7 +3533,7 @@ MonoBehaviour:
   maxRound: 5
   roundStartDelay: 2
   roundClearDelay: 2
-  roundClearSoundDelay: 0.8
+  roundClearSoundDelay: 1
   playerHealth: {fileID: 1196001468}
   enemies:
   - {fileID: 630154909}
