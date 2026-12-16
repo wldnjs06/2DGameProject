@@ -6,7 +6,7 @@ public class ParryRange : MonoBehaviour
 {
     [Header("Parry Indicator Settings")]
     [SerializeField] private float normalArcWidth = 0.05f;
-    [SerializeField] private float activeArcWidth = 0.22f;
+    [SerializeField] private float activeArcWidth = 0.30f;
     [SerializeField] private float activeArcAngle = 120f;
 
     // 현재 패링 가능 여부
@@ -17,7 +17,7 @@ public class ParryRange : MonoBehaviour
     [SerializeField] private float angleTolerance = 10f;
 
     [Header("Parry Effect Settings")]
-    [SerializeField] private float widthMultiplier = 3f;
+    [SerializeField] private float widthMultiplier = 4f;
     [SerializeField] private float effectDuration = 0.2f;
 
     private float originalWidth;
@@ -71,7 +71,6 @@ public class ParryRange : MonoBehaviour
 
     void Update()
     {
-        // WASD 입력에 따른 방어 방향 변경
         UpdateDirection();
 
         Keyboard keyboard = Keyboard.current;
@@ -79,9 +78,18 @@ public class ParryRange : MonoBehaviour
         if (keyboard == null)
             return;
 
-        // Space 키가 눌린 프레임에 패링 시도
         if (keyboard.spaceKey.wasPressedThisFrame)
         {
+            // 플레이어 공격 애니메이션 실행
+            CharacterAnimation characterAnimation =
+                GetComponentInParent<CharacterAnimation>();
+
+            if (characterAnimation != null)
+            {
+                characterAnimation.PlayAttack();
+            }
+
+            // 기존 패링 판정
             TryParry();
         }
     }

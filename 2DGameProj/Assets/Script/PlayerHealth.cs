@@ -31,6 +31,15 @@ public class PlayerHealth : MonoBehaviour
             0,
             currentHealth - damage
         );
+        
+        // 피격 애니메이션 실행
+        CharacterAnimation characterAnimation =
+            GetComponent<CharacterAnimation>();
+
+        if (characterAnimation != null)
+        {
+            characterAnimation.PlayHit();
+        }
 
         UpdateHealthBar();
 

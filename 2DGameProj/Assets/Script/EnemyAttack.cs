@@ -6,7 +6,20 @@ public class EnemyAttack : MonoBehaviour
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private Transform centerPoint;
 
+    [Header("Animation Settings")]
+    [SerializeField] private CharacterAnimation characterAnimation;
+
     private PlayerController player;
+
+    private void Awake()
+    {
+        // 애니메이션 컴포넌트 자동 연결
+        if (characterAnimation == null)
+        {
+            characterAnimation =
+                GetComponentInChildren<CharacterAnimation>(true);
+        }
+    }
 
     private void Start()
     {
@@ -19,13 +32,13 @@ public class EnemyAttack : MonoBehaviour
         return centerPoint;
     }
 
-    // 기존 발사 방식 유지
+    // 기본 공격 발사
     public GameObject Fire()
     {
         return Fire(projectilePrefab);
     }
 
-    // AttackManager가 전달한 공격 프리팹 발사
+    // AttackManager에서 선택한 공격 발사
     public GameObject Fire(GameObject selectedPrefab)
     {
         if (player == null)
@@ -50,7 +63,7 @@ public class EnemyAttack : MonoBehaviour
         Vector2 direction =
             (target.position - centerPoint.position).normalized;
 
-        // 선택된 공격 프리팹 생성
+        // 투사체 생성
         GameObject projectile = Instantiate(
             selectedPrefab,
             centerPoint.position,
@@ -72,6 +85,12 @@ public class EnemyAttack : MonoBehaviour
             centerPoint,
             target
         );
+
+        // 공격 애니메이션 실행
+        if (characterAnimation != null)
+        {
+            characterAnimation.PlayAttack();
+        }
 
         Debug.Log(name + ": " + selectedPrefab.name + " 발사");
 

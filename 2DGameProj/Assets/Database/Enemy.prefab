@@ -270,6 +270,7 @@ GameObject:
   - component: {fileID: 583260058954291972}
   - component: {fileID: 5599185090407732707}
   - component: {fileID: 7597693040747531727}
+  - component: {fileID: 8935871989664922287}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -310,6 +311,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
   projectilePrefab: {fileID: 8965464725848362003, guid: 580eb8df775687841aa0963be46ac4ab, type: 3}
   centerPoint: {fileID: 8655242819499580945}
+  characterAnimation: {fileID: 0}
 --- !u!114 &6020719210308000690
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324,8 +326,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 5
   healthBar: {fileID: 2658347948920941692}
-  healthCanvas: {fileID: 0}
+  healthCanvas: {fileID: 8838020393233834328}
   displayDuration: 2
+  animator: {fileID: 5395917495152229076}
+  characterAnimation: {fileID: 8935871989664922287}
+  deadColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  grayscaleMaterial: {fileID: 0}
 --- !u!61 &583260058954291972
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -400,6 +406,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AttackIndicator
   bubbleRoot: {fileID: 2964988522012816}
   attackImage: {fileID: 5130932824774372631}
+--- !u!114 &8935871989664922287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4889273299576757404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8782ed910c42c5e47b19fa05b0eae7f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimation
+  animator: {fileID: 5395917495152229076}
 --- !u!1 &6375315409422018548
 GameObject:
   m_ObjectHideFlags: 0
@@ -577,6 +596,11 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 425370152687368559, guid: a9823d640c8424348bf599518c19d05e, type: 3}
   m_PrefabInstance: {fileID: 2127765442744140467}
   m_PrefabAsset: {fileID: 0}
+--- !u!95 &5395917495152229076 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 6297564151824840807, guid: a9823d640c8424348bf599518c19d05e, type: 3}
+  m_PrefabInstance: {fileID: 2127765442744140467}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7584199546224083169
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -712,5 +736,10 @@ MonoBehaviour:
 --- !u!224 &4070905762852392669 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5854325975192817212, guid: a7fb13efc4535b14ca6c4aab60528cdf, type: 3}
+  m_PrefabInstance: {fileID: 7584199546224083169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8838020393233834328 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1433985217697276345, guid: a7fb13efc4535b14ca6c4aab60528cdf, type: 3}
   m_PrefabInstance: {fileID: 7584199546224083169}
   m_PrefabAsset: {fileID: 0}

@@ -396,7 +396,7 @@ Transform:
   m_GameObject: {fileID: 234508266}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0.0223, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2631,6 +2631,7 @@ GameObject:
   - component: {fileID: 1196001468}
   - component: {fileID: 1196001467}
   - component: {fileID: 1196001469}
+  - component: {fileID: 1196001470}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2771,6 +2772,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitEffect
   hitColor: {r: 1, g: 0, b: 0, a: 1}
   effectDuration: 0.1
+--- !u!114 &1196001470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1196001462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8782ed910c42c5e47b19fa05b0eae7f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterAnimation
+  animator: {fileID: 1578388077}
 --- !u!1 &1228654722
 GameObject:
   m_ObjectHideFlags: 0
@@ -2813,10 +2827,10 @@ MonoBehaviour:
   fastFireball: {fileID: 8965464725848362003, guid: de7033d6ab58a834784dd7b719ec7f02, type: 3}
   enhancedFireball: {fileID: 8965464725848362003, guid: c96feae81e3e23042a6ebe5b651306d4, type: 3}
   changeFireball: {fileID: 8965464725848362003, guid: 7af3f086ffd18c947b27ad6cf4afb5b0, type: 3}
-  previewInterval: 0.5
-  previewEndDelay: 0.5
-  attackInterval: 1.5
-  cycleInterval: 1
+  previewInterval: 0.3
+  previewEndDelay: 0.3
+  attackInterval: 0.1
+  cycleInterval: 0.5
   currentRound: 3
   currentPhase: 1
 --- !u!4 &1228654724
@@ -2879,6 +2893,11 @@ Transform:
   - {fileID: 234508267}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &1578388077 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7597509797052428897, guid: 0f2e860a0377f4a9f98fa39bbafb5dad, type: 3}
+  m_PrefabInstance: {fileID: 954503381}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1638058399
 GameObject:
   m_ObjectHideFlags: 0
@@ -3024,6 +3043,10 @@ PrefabInstance:
     - target: {fileID: 4889273299576757404, guid: 82a0f464ae5aa8e4186a0c2f30a5af9b, type: 3}
       propertyPath: m_Name
       value: Enemy_North
+      objectReference: {fileID: 0}
+    - target: {fileID: 4889273299576757404, guid: 82a0f464ae5aa8e4186a0c2f30a5af9b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8225344644708653679, guid: 82a0f464ae5aa8e4186a0c2f30a5af9b, type: 3}
       propertyPath: m_AnchorMax.x
