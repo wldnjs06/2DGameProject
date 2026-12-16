@@ -4,9 +4,17 @@ using System.Collections;
 
 public class ParryRange : MonoBehaviour
 {
+    [Header("Parry Indicator Settings")]
+    [SerializeField] private float normalArcWidth = 0.05f;
+    [SerializeField] private float activeArcWidth = 0.22f;
+    [SerializeField] private float activeArcAngle = 120f;
+
+    // 현재 패링 가능 여부
+    private bool canParry = false;
+
     [Header("Parry Tolerance")]
-    [SerializeField] private float radiusTolerance = 0.3f; // 반지름 판정 허용 범위
-    [SerializeField] private float angleTolerance = 10f; // 각도 판정 허용 범위
+    [SerializeField] private float radiusTolerance = 0.3f;
+    [SerializeField] private float angleTolerance = 10f;
 
     [Header("Parry Effect Settings")]
     [SerializeField] private float widthMultiplier = 3f;
@@ -16,47 +24,60 @@ public class ParryRange : MonoBehaviour
     private Coroutine parryEffectCoroutine;
 
     [Header("Line Renderer")]
-    [SerializeField] private LineRenderer rangeLine; // 전체 패링 범위를 표시하는 파란색 원
-    [SerializeField] private LineRenderer directionLine; // 현재 방어 방향을 표시하는 노란색 호
+    [SerializeField] private LineRenderer rangeLine;
+    [SerializeField] private LineRenderer directionLine;
 
     [Header("Collider")]
-    [SerializeField] private CircleCollider2D rangeCollider; // 원형 충돌 영역
+    [SerializeField] private CircleCollider2D rangeCollider;
 
     [Header("Parry Settings")]
-    [SerializeField] private float radius = 0.8f; // 기본 패링 범위의 반지름
-    [SerializeField] private float parryAngle = 80f; // 기본 패링 가능 각도
-    [SerializeField] private float arcOffset = 0.04f; // 원과 호 사이의 반지름 차이
-    [SerializeField] private int segments = 100; // 원과 호를 구성하는 선분의 개수
+    [SerializeField] private float radius = 0.8f;
+    [SerializeField] private float parryAngle = 80f;
+    [SerializeField] private float arcOffset = 0.04f;
+    [SerializeField] private int segments = 100;
 
-    private float currentAngle = 90f; // 현재 방어 방향 (초기 방향: 위)
+    // 현재 방어 방향 (초기 방향: 위)
+    private float currentAngle = 90f;
+
+    private PlayerController playerController;
 
     void Start()
     {
-        DrawCircle(); // 전체 패링 범위 표시
-        DrawArc(); // 현재 방어 방향 표시
+        playerController =
+            GetComponentInParent<PlayerController>();
 
-        // 원형 충돌체가 존재하는 경우 초기 설정
-        // Inspector에서 CircleCollider2D 컴포넌트가 정상적으로 연결되었는지 확인
+        // 전체 패링 범위 표시
+        DrawCircle();
+
+        // 노란색 호의 초기 두께 설정
+        directionLine.widthCurve =
+            AnimationCurve.Constant(0f, 1f, 1f);
+
+        directionLine.widthMultiplier = normalArcWidth;
+
+        // 현재 방어 방향 표시
+        DrawArc();
+
+        // 원형 충돌체 초기 설정
         if (rangeCollider != null)
         {
             rangeCollider.radius = radius;
-
-            // 물리적 충돌 반응 없이 충돌 감지가 가능하도록 설정
             rangeCollider.isTrigger = true;
         }
 
+        // 파란색 원의 기존 두께 저장
         originalWidth = rangeLine.widthMultiplier;
     }
 
     void Update()
     {
+        // WASD 입력에 따른 방어 방향 변경
         UpdateDirection();
 
-        // 현재 사용 중인 키보드 장치 가져오기
         Keyboard keyboard = Keyboard.current;
 
-        // 키보드 장치가 존재하지 않으면 메서드 종료
-        if (keyboard == null) return;
+        if (keyboard == null)
+            return;
 
         // Space 키가 눌린 프레임에 패링 시도
         if (keyboard.spaceKey.wasPressedThisFrame)
@@ -65,206 +86,290 @@ public class ParryRange : MonoBehaviour
         }
     }
 
-    // WASD 키 입력에 따른 방어 방향 전환
+    void LateUpdate()
+    {
+        // 투사체의 이동이 반영된 이후 패링 가능 여부 확인
+        Physics2D.SyncTransforms();
+
+        // 플레이어의 중심점 가져오기
+        Vector2 center = GetParryCenter();
+
+        // 패링 가능 여부에 따라 노란색 호 두께 변경
+        UpdateParryIndicator(center);
+
+        // 변경된 길이와 방향에 따라 노란색 호 갱신
+        DrawArc();
+    }
+
+    // 플레이어 중심점 반환
+    private Vector2 GetParryCenter()
+    {
+        if (playerController != null)
+        {
+            Transform centerPoint =
+                playerController.GetCenterPoint();
+
+            if (centerPoint != null)
+            {
+                return centerPoint.position;
+            }
+        }
+
+        return transform.position;
+    }
+
+    // WASD 입력에 따른 방어 방향 전환
     void UpdateDirection()
     {
         Keyboard keyboard = Keyboard.current;
 
-        if (keyboard == null) return;
+        if (keyboard == null)
+            return;
 
-        // X축의 양의 방향을 기준으로 방어 각도 설정
         if (keyboard.wKey.wasPressedThisFrame)
-            currentAngle = 90f; // 위쪽
+        {
+            currentAngle = 90f;
+        }
         else if (keyboard.aKey.wasPressedThisFrame)
-            currentAngle = 180f; // 왼쪽
+        {
+            currentAngle = 180f;
+        }
         else if (keyboard.sKey.wasPressedThisFrame)
-            currentAngle = 270f; // 아래쪽
+        {
+            currentAngle = 270f;
+        }
         else if (keyboard.dKey.wasPressedThisFrame)
-            currentAngle = 0f; // 오른쪽
-        else
-            return; // 방향 입력이 없으면 기존 방향 유지
-
-        // 변경된 방어 방향에 맞게 노란색 호 갱신
-        DrawArc();
+        {
+            currentAngle = 0f;
+        }
     }
 
-    // 투사체의 위치와 각도를 이용한 패링 판정
-    void TryParry()
+
+    // 투사체의 패링 가능 여부 판정
+    private bool IsParryable(Fireball fireball, Vector2 center)
     {
-        bool success = false; // 패링 성공 여부
+        // 투사체가 아니거나 이미 반사된 경우 제외
+        if (fireball == null || fireball.IsReflected)
+            return false;
 
-        // 허용 범위를 더하여 실제 패링 판정 범위 확장
-        float detectionRadius = radius + radiusTolerance;
-        float detectionAngle = parryAngle / 2f + angleTolerance;
+        // 실제 패링 가능 각도
+        float detectionAngle =
+            parryAngle / 2f + angleTolerance;
 
-        // Transform의 변경 사항을 2D 물리 시스템에 반영
-        Physics2D.SyncTransforms();
+        // 플레이어에서 투사체로 향하는 방향 벡터
+        Vector2 direction =
+            (Vector2)fireball.transform.position - center;
 
-        // 플레이어 중심의 원형 판정 범위와 겹치는 충돌체 탐색
-        Collider2D[] hits = Physics2D.OverlapCircleAll(
-            transform.position, detectionRadius
+        // 투사체가 위치한 각도 계산
+        float projectileAngle =
+            Mathf.Atan2(direction.y, direction.x)
+            * Mathf.Rad2Deg;
+
+        // 현재 방어 방향과 투사체 사이의 각도 차이
+        float angleDifference = Mathf.Abs(
+            Mathf.DeltaAngle(
+                currentAngle,
+                projectileAngle
+            )
         );
 
-        // 탐색된 모든 충돌체에 대해 패링 가능 여부 확인
+        // 실제 패링 가능 각도 안에 있는지 확인
+        return angleDifference <= detectionAngle;
+    }
+
+    // 패링 가능한 투사체 존재 여부 확인
+    private bool HasParryableProjectile(Vector2 center)
+    {
+        // 실제 패링 판정 반지름
+        float detectionRadius =
+            radius + radiusTolerance;
+
+        // 패링 범위 내의 Collider 탐색
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            center,
+            detectionRadius
+        );
+
         foreach (Collider2D hit in hits)
         {
-            // 충돌체가 속한 객체 또는 부모 객체에서
-            // Fireball 컴포넌트 탐색
             Fireball fireball =
                 hit.GetComponentInParent<Fireball>();
 
-            // 투사체가 아닌 객체는 검사 대상에서 제외
-            if (fireball == null) continue;
-
-            // 이미 반사된 투사체는 검사 대상에서 제외
-            if (fireball.IsReflected) continue;
-
-            // 플레이어 중심에서 투사체로 향하는 방향 벡터 계산
-            Vector2 direction =
-                fireball.transform.position - transform.position;
-
-            // 방향 벡터와 X축 사이의 각도를 계산하고
-            // 라디안 단위에서 degree 단위로 변환
-            float targetAngle =
-                Mathf.Atan2(direction.y, direction.x)
-                * Mathf.Rad2Deg;
-
-            // 현재 방어 방향과 투사체 방향 사이의 최소 각도 차이를 구한 후 절댓값으로 변환
-            float angleDifference = Mathf.Abs( Mathf.DeltaAngle(currentAngle, targetAngle)
-            );
-
-            // 투사체가 확장된 방어 각도 범위 안에 있으면 반사
-            if (angleDifference <= detectionAngle)
+            if (IsParryable(fireball, center))
             {
-                if (!fireball.IsReflected) // 투사체 반사 실행
-                {
-                    fireball.Reflect();
-
-                    if (fireball.IsReflected)
-                    {
-                        PlayParryEffect();
-                    }
-                } 
-                success = true; // 패링 성공 상태로 변경
+                return true;
             }
         }
 
-        // 패링 성공 여부를 Console에 출력
-        if (success)
-            Debug.Log("패링 성공!");
-        else
-            Debug.Log("패링 실패!");
+        return false;
     }
 
-    // 전체 패링 범위를 나타내는 파란색 원 생성
+    // 투사체 패링 처리
+    void TryParry()
+    {
+        bool success = false;
+
+        float detectionRadius =
+            radius + radiusTolerance;
+
+        Vector2 center = GetParryCenter();
+
+        // Transform 변경 사항을 물리 시스템에 반영
+        Physics2D.SyncTransforms();
+
+        // 패링 범위 내의 Collider 탐색
+        Collider2D[] hits = Physics2D.OverlapCircleAll(
+            center,
+            detectionRadius
+        );
+
+        foreach (Collider2D hit in hits)
+        {
+            Fireball fireball =
+                hit.GetComponentInParent<Fireball>();
+
+            // 패링 가능 여부 확인
+            if (!IsParryable(fireball, center))
+                continue;
+
+            // 투사체 패링 실행
+            fireball.Reflect();
+
+            // 반사 성공 시 파란색 원의 패링 효과 실행
+            if (fireball.IsReflected)
+            {
+                PlayParryEffect();
+            }
+
+            success = true;
+        }
+
+        // 패링 결과 출력
+        if (success)
+        {
+            Debug.Log("패링 성공!");
+        }
+        else
+        {
+            Debug.Log("패링 실패!");
+        }
+    }
+
+    // 전체 패링 범위를 표시하는 파란색 원
     void DrawCircle()
     {
-        // 월드 좌표가 아닌 객체의 로컬 좌표 사용
         rangeLine.useWorldSpace = false;
-
-        // 마지막 점과 첫 번째 점을 연결하여 닫힌 원 생성
         rangeLine.loop = true;
-
-        // 원을 구성하는 점의 개수 설정
         rangeLine.positionCount = segments;
 
-        // 360도를 일정한 간격으로 나누어 원의 좌표 계산
         for (int i = 0; i < segments; i++)
         {
-            // 현재 점의 각도 계산
+            // 원을 구성하는 현재 점의 각도
             float angle = 360f * i / segments;
 
-            // degree 단위에서 라디안 단위로 변환
             float rad = angle * Mathf.Deg2Rad;
 
-            // 삼각함수를 이용하여 원 위의 x, y 좌표 계산
+            // 원 위의 좌표 계산
             float x = Mathf.Cos(rad) * radius;
             float y = Mathf.Sin(rad) * radius;
 
-            // 계산된 좌표를 LineRenderer의 i번째 점에 설정
             rangeLine.SetPosition(
-                i, new Vector3(x, y, 0)
+                i,
+                new Vector3(x, y, 0)
             );
         }
     }
 
-    // 현재 방어 방향을 나타내는 노란색 호 생성
+    // 현재 방어 방향을 표시하는 노란색 호
     void DrawArc()
     {
-        // 객체의 로컬 좌표 사용
         directionLine.useWorldSpace = false;
-
-        // 시작점과 끝점을 연결하지 않도록 설정
         directionLine.loop = false;
-
-        // 시작점과 끝점을 포함한 호의 점 개수 설정
         directionLine.positionCount = segments + 1;
 
-        // 현재 방어 방향을 기준으로 호의 시작 각도 계산
-        float startAngle =
-            currentAngle - parryAngle / 2f;
+        // 패링 가능 여부에 따라 표시할 호의 각도 변경
+        float displayAngle = canParry
+            ? activeArcAngle
+            : parryAngle;
 
-        // 파란색 원과 겹치지 않도록 호의 반지름 조정
+        // 현재 방어 방향을 기준으로 시작 각도 계산
+        float startAngle =
+            currentAngle - displayAngle / 2f;
+
+        // 파란색 원과 노란색 호의 반지름 차이
         float arcRadius = radius + arcOffset;
 
-        // 패링 각도를 일정한 간격으로 나누어 호의 좌표 계산
         for (int i = 0; i <= segments; i++)
         {
-            // 시작 각도를 기준으로 현재 점의 각도 계산
+            // 변경된 호의 길이에 따라 각도 계산
             float angle =
-                startAngle + parryAngle * i / segments;
+                startAngle + displayAngle * i / segments;
 
-            // degree 단위에서 라디안 단위로 변환
             float rad = angle * Mathf.Deg2Rad;
 
-            // 삼각함수를 이용하여 호 위의 x, y 좌표 계산
+            // 호 위의 좌표 계산
             float x = Mathf.Cos(rad) * arcRadius;
             float y = Mathf.Sin(rad) * arcRadius;
 
-            // 계산된 좌표를 LineRenderer의 i번째 점에 설정
             directionLine.SetPosition(
-                i, new Vector3(x, y, 0)
+                i,
+                new Vector3(x, y, 0)
             );
         }
     }
 
-    // 현재 방어 방향의 각도 반환
+    // 패링 가능 여부에 따른 노란색 호 두께 변경
+    private void UpdateParryIndicator(Vector2 center)
+    {
+        // 패링 가능한 투사체 존재 여부 확인
+        canParry = HasParryableProjectile(center);
+
+        // 패링 가능하면 두께 증가
+        float width = canParry
+            ? activeArcWidth
+            : normalArcWidth;
+
+        directionLine.widthMultiplier = width;
+    }
+
+    // 패링 관련 정보 반환
     public float GetCurrentAngle()
     {
         return currentAngle;
     }
 
-    // 기본 패링 가능 각도 반환
     public float GetParryAngle()
     {
         return parryAngle;
     }
 
-    // 기본 패링 범위의 반지름 반환
     public float GetRadius()
     {
         return radius;
     }
 
+    // 패링 성공 효과
     public void PlayParryEffect()
     {
-        // 이전 효과가 실행 중이면 중단
+        // 이전 패링 효과가 실행 중이라면 중단
         if (parryEffectCoroutine != null)
         {
             StopCoroutine(parryEffectCoroutine);
         }
 
-        // 패링 효과 실행
-        parryEffectCoroutine = StartCoroutine(ParryEffect());
+        parryEffectCoroutine =
+            StartCoroutine(ParryEffect());
     }
+
     private IEnumerator ParryEffect()
     {
         float elapsed = 0f;
 
         // 패링 성공 순간의 최대 두께
-        float maxWidth = originalWidth * widthMultiplier;
+        float maxWidth =
+            originalWidth * widthMultiplier;
 
-        // 즉시 두께 증가
+        // 파란색 원의 두께 즉시 증가
         rangeLine.widthMultiplier = maxWidth;
 
         // 점차 원래 두께로 복구

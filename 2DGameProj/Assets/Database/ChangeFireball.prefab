@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 9112453372359633919}
   - component: {fileID: 3110254593578817110}
   m_Layer: 0
-  m_Name: Fireball
+  m_Name: ChangeFireball
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -110,12 +110,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af1880f3488fc4543b6b0386bbd7bcaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
+  attackType: 1
+  doubleParryTime: 0.5
   fireballSprite: {fileID: 1095694552324631235}
   rotationOffset: 60
-  speed: 5
+  speed: 1.5
   lifeTime: 10
   reflectMultiplier: 1.5
   damage: 1
+  reflectBrightness: 0.45
 --- !u!1001 &4875199994284593702
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -129,8 +132,12 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5520429025521187044, guid: e88caf5bc38b0894bbe2e140364e26d3, type: 3}
+      propertyPath: m_Color.b
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5520429025521187044, guid: e88caf5bc38b0894bbe2e140364e26d3, type: 3}
       propertyPath: m_Color.r
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5520429025521187044, guid: e88caf5bc38b0894bbe2e140364e26d3, type: 3}
       propertyPath: m_SortingOrder
