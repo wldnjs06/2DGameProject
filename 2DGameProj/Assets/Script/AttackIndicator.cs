@@ -36,9 +36,10 @@ public class AttackIndicator : MonoBehaviour
             return;
         }
 
-        // 공격 이미지 및 색상 설정
+        // 공격 이미지, 색상 및 Material 설정
         attackImage.sprite = projectileRenderer.sprite;
         attackImage.color = projectileRenderer.color;
+        attackImage.material = projectileRenderer.sharedMaterial;
 
         // 원본 이미지 비율 유지
         attackImage.preserveAspect = true;
