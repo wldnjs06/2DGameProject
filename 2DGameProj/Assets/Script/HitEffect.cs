@@ -4,14 +4,24 @@ using System.Collections.Generic;
 [DefaultExecutionOrder(1000)]
 public class HitEffect : MonoBehaviour
 {
+    [Header("Hit Visual Effect")]
+    [SerializeField] private GameObject hitEffectPrefab;
+    [SerializeField] private Transform effectPoint;
+    [SerializeField] private float effectLifeTime = 0.5f;
+
     [Header("Hit Color Settings")]
     [SerializeField] private Color hitColor = Color.red;
     [SerializeField] private float effectDuration = 0.08f;
+
+    [Header("Stun Color Settings")]
+    [SerializeField] private Color stunColor = Color.gray;
 
     private List<SpriteRenderer> spriteRenderers = new();
     private List<Color> originalColors = new();
 
     private bool isFlashing = false;
+    private bool isStunned = false;
+
     private float effectEndTime;
 
     private void Awake()
@@ -30,50 +40,84 @@ public class HitEffect : MonoBehaviour
         }
     }
 
+    // 기존 색상 저장
+    private void SaveOriginalColors()
+    {
+        for (int i = 0; i < spriteRenderers.Count; i++)
+        {
+            if (spriteRenderers[i] != null)
+            {
+                originalColors[i] = spriteRenderers[i].color;
+            }
+        }
+    }
+
     // 피격 효과 시작
     public void PlayHitEffect()
     {
-        // 효과 시작 전 기존 색상 저장
-        if (!isFlashing)
+        if (!isFlashing && !isStunned)
         {
-            for (int i = 0; i < spriteRenderers.Count; i++)
-            {
-                if (spriteRenderers[i] != null)
-                {
-                    originalColors[i] =
-                        spriteRenderers[i].color;
-                }
-            }
+            SaveOriginalColors();
         }
 
         isFlashing = true;
 
-        // 연속 피격 시 효과 지속 시간 갱신
         effectEndTime =
             Time.unscaledTime + effectDuration;
 
-        ApplyHitColor();
+        ApplyColor(hitColor);
+
+        SpawnHitEffect();
+    }
+
+    // 경직 상태 설정
+    public void SetStunned(bool stunned)
+    {
+        if (isStunned == stunned)
+            return;
+
+        if (stunned && !isFlashing)
+        {
+            SaveOriginalColors();
+        }
+
+        isStunned = stunned;
+
+        if (!isFlashing)
+        {
+            if (isStunned)
+            {
+                ApplyColor(stunColor);
+            }
+            else
+            {
+                RestoreColors();
+            }
+        }
     }
 
     // Animator 갱신 이후 색상 적용
     private void LateUpdate()
     {
-        if (!isFlashing)
-            return;
-
-        // 효과 지속 시간이 끝나면 색상 복구
-        if (Time.unscaledTime >= effectEndTime)
+        if (isFlashing)
         {
-            StopHitEffect();
-            return;
+            if (Time.unscaledTime >= effectEndTime)
+            {
+                StopHitEffect();
+            }
+            else
+            {
+                ApplyColor(hitColor);
+            }
         }
-
-        // 피격 효과가 지속되는 동안 빨간색 유지
-        ApplyHitColor();
+        else if (isStunned)
+        {
+            ApplyColor(stunColor);
+        }
     }
 
-    // 피격 색상 적용
-    private void ApplyHitColor()
+    // 색상 적용
+    private void ApplyColor(Color color)
     {
         for (int i = 0; i < spriteRenderers.Count; i++)
         {
@@ -81,15 +125,27 @@ public class HitEffect : MonoBehaviour
                 continue;
 
             spriteRenderers[i].color = new Color(
-                hitColor.r,
-                hitColor.g,
-                hitColor.b,
+                color.r,
+                color.g,
+                color.b,
                 originalColors[i].a
             );
         }
     }
 
-    // 피격 효과 종료 및 기존 색상 복구
+    // 원래 색상 복구
+    private void RestoreColors()
+    {
+        for (int i = 0; i < spriteRenderers.Count; i++)
+        {
+            if (spriteRenderers[i] != null)
+            {
+                spriteRenderers[i].color = originalColors[i];
+            }
+        }
+    }
+
+    // 피격 효과 종료
     public void StopHitEffect()
     {
         if (!isFlashing)
@@ -97,18 +153,44 @@ public class HitEffect : MonoBehaviour
 
         isFlashing = false;
 
-        for (int i = 0; i < spriteRenderers.Count; i++)
+        // 경직 중이면 다시 경직 색상 적용
+        if (isStunned)
         {
-            if (spriteRenderers[i] != null)
-            {
-                spriteRenderers[i].color =
-                    originalColors[i];
-            }
+            ApplyColor(stunColor);
         }
+        else
+        {
+            RestoreColors();
+        }
+    }
+
+    // 피격 이펙트 생성
+    private void SpawnHitEffect()
+    {
+        if (hitEffectPrefab == null)
+            return;
+
+        Vector3 position = effectPoint != null
+            ? effectPoint.position
+            : transform.position;
+
+        GameObject effect = Instantiate(
+            hitEffectPrefab,
+            position,
+            Quaternion.identity
+        );
+
+        Destroy(effect, effectLifeTime);
     }
 
     private void OnDisable()
     {
-        StopHitEffect();
+        if (isFlashing || isStunned)
+        {
+            isFlashing = false;
+            isStunned = false;
+
+            RestoreColors();
+        }
     }
 }

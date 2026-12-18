@@ -390,8 +390,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e63f28d6fce6a7c43aebbc9fef2a0b84, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitEffect
+  hitEffectPrefab: {fileID: 2141155346250013175, guid: 303941fc445f3834393621a4953ba7c0, type: 3}
+  effectPoint: {fileID: 8655242819499580945}
+  effectLifeTime: 0.5
   hitColor: {r: 1, g: 0, b: 0, a: 1}
-  effectDuration: 0.1
+  effectDuration: 0.3
 --- !u!114 &7597693040747531727
 MonoBehaviour:
   m_ObjectHideFlags: 0

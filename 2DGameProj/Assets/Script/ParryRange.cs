@@ -4,6 +4,17 @@ using System.Collections;
 
 public class ParryRange : MonoBehaviour
 {
+    [Header("Parry Stun Settings")]
+    [SerializeField] private float stunDuration = 0.5f;
+
+    private float stunEndTime;
+    private bool stunVisualActive = false;
+
+    private CharacterAnimation stunAnimation;
+    private HitEffect playerHitEffect;
+
+    public bool IsStunned => Time.time < stunEndTime;
+
     [Header("Parry Impact Settings")]
     [SerializeField] private GameObject parryImpactPrefab;
 
@@ -12,6 +23,10 @@ public class ParryRange : MonoBehaviour
 
     [Min(0.01f)]
     [SerializeField] private float impactScale = 1f;
+
+    [Header("Shockwave Effect")]
+    [SerializeField] private GameObject shockwavePrefab;
+
     [Header("Parry Indicator Settings")]
     [SerializeField] private float normalArcWidth = 0.05f;
     [SerializeField] private float activeArcWidth = 0.30f;
@@ -54,6 +69,14 @@ public class ParryRange : MonoBehaviour
         playerController =
             GetComponentInParent<PlayerController>();
 
+        // 경직 애니메이션 컴포넌트 탐색
+        stunAnimation =
+            GetComponentInParent<CharacterAnimation>();
+
+        // 피격 및 경직 색상 효과 컴포넌트 탐색
+        playerHitEffect =
+            GetComponentInParent<HitEffect>();
+
         // 전체 패링 범위 표시
         DrawCircle();
 
@@ -85,7 +108,20 @@ public class ParryRange : MonoBehaviour
 
         if (playerHealth != null && playerHealth.IsDead)
         {
+            EndStun(false);
             return;
+        }
+
+        // 경직 상태에서는 모든 패링 관련 입력 차단
+        if (IsStunned)
+        {
+            return;
+        }
+
+        // 경직 시간이 끝나면 기존 상태로 복구
+        if (stunVisualActive)
+        {
+            EndStun();
         }
 
         UpdateDirection();
@@ -106,7 +142,7 @@ public class ParryRange : MonoBehaviour
                 characterAnimation.PlayAttack();
             }
 
-            // 기존 패링 판정
+            // 패링 판정
             TryParry();
         }
     }
@@ -116,7 +152,7 @@ public class ParryRange : MonoBehaviour
         // 투사체의 이동이 반영된 이후 패링 가능 여부 확인
         Physics2D.SyncTransforms();
 
-        // 플레이어의 중심점 가져오기
+        // 플레이어 중심점 가져오기
         Vector2 center = GetParryCenter();
 
         // 패링 가능 여부에 따라 노란색 호 두께 변경
@@ -168,7 +204,6 @@ public class ParryRange : MonoBehaviour
             currentAngle = 0f;
         }
     }
-
 
     // 투사체의 패링 가능 여부 판정
     private bool IsParryable(Fireball fireball, Vector2 center)
@@ -258,13 +293,24 @@ public class ParryRange : MonoBehaviour
                 continue;
 
             // 패링이 발생한 위치 저장
-            Vector3 impactPosition = fireball.transform.position;
+            Vector3 impactPosition =
+                fireball.transform.position;
 
             // 투사체 패링
             fireball.Reflect();
 
             // 충돌 이펙트 생성
             SpawnParryImpact(impactPosition);
+
+            // 충격파 이펙트 생성
+            if (shockwavePrefab != null)
+            {
+                Instantiate(
+                    shockwavePrefab,
+                    impactPosition,
+                    Quaternion.identity
+                );
+            }
 
             // 기존 파란색 링 강조 효과
             if (fireball.IsReflected)
@@ -275,14 +321,67 @@ public class ParryRange : MonoBehaviour
             success = true;
         }
 
-        // 패링 결과 출력
+        // 패링 결과 처리
         if (success)
         {
             Debug.Log("패링 성공!");
         }
         else
         {
-            Debug.Log("패링 실패!");
+            // 경직 시작
+            StartStun();
+
+            // 패링 실패 효과음 재생
+            SoundManager.Instance?.PlayParryFail();
+
+            Debug.Log("패링 실패! 경직 발생");
+        }
+    }
+
+    // 경직 시작
+    private void StartStun()
+    {
+        stunEndTime = Time.time + stunDuration;
+
+        // 패링 가능 표시 비활성화
+        canParry = false;
+
+        if (stunDuration <= 0f)
+            return;
+
+        stunVisualActive = true;
+
+        // 경직 시간에 맞춰 DAMAGED 애니메이션 재생
+        if (stunAnimation != null)
+        {
+            stunAnimation.PlayStun(stunDuration);
+        }
+
+        // 경직 색상 적용
+        if (playerHitEffect != null)
+        {
+            playerHitEffect.SetStunned(true);
+        }
+    }
+
+    // 경직 종료
+    private void EndStun(bool playIdle = true)
+    {
+        if (!stunVisualActive)
+            return;
+
+        stunVisualActive = false;
+
+        // 애니메이션 재생 속도 복구 및 IDLE 재생
+        if (stunAnimation != null)
+        {
+            stunAnimation.EndStun(playIdle);
+        }
+
+        // 기존 캐릭터 색상 복구
+        if (playerHitEffect != null)
+        {
+            playerHitEffect.SetStunned(false);
         }
     }
 
@@ -352,8 +451,9 @@ public class ParryRange : MonoBehaviour
     // 패링 가능 여부에 따른 노란색 호 두께 변경
     private void UpdateParryIndicator(Vector2 center)
     {
-        // 패링 가능한 투사체 존재 여부 확인
-        canParry = HasParryableProjectile(center);
+        // 경직 상태라면 패링 가능 표시 차단
+        canParry =
+            !IsStunned && HasParryableProjectile(center);
 
         // 패링 가능하면 두께 증가
         float width = canParry
@@ -424,6 +524,7 @@ public class ParryRange : MonoBehaviour
 
         parryEffectCoroutine = null;
     }
+
     // 패링 충돌 이펙트 생성
     private void SpawnParryImpact(Vector3 position)
     {
@@ -442,5 +543,12 @@ public class ParryRange : MonoBehaviour
 
         // 일정 시간 이후 이펙트 제거
         Destroy(impact, impactLifeTime);
+    }
+
+    // 오브젝트 비활성화 시 경직 상태 정리
+    private void OnDisable()
+    {
+        EndStun(false);
+        stunEndTime = 0f;
     }
 }
