@@ -5,7 +5,7 @@ using System.Collections;
 public class ParryRange : MonoBehaviour
 {
     [Header("Parry Stun Settings")]
-    [SerializeField] private float stunDuration = 0.5f;
+    [SerializeField] private float stunDuration = 0.3f;
 
     private float stunEndTime;
     private bool stunVisualActive = false;
@@ -112,7 +112,7 @@ public class ParryRange : MonoBehaviour
             return;
         }
 
-        // 경직 상태에서는 모든 패링 관련 입력 차단
+        // 경직 상태에서 입력 차단
         if (IsStunned)
         {
             return;
@@ -149,13 +149,13 @@ public class ParryRange : MonoBehaviour
 
     void LateUpdate()
     {
-        // 투사체의 이동이 반영된 이후 패링 가능 여부 확인
+        // 투사체 이동이 반영된 이후 패링 가능 여부 확인
         Physics2D.SyncTransforms();
 
         // 플레이어 중심점 가져오기
         Vector2 center = GetParryCenter();
 
-        // 패링 가능 여부에 따라 노란색 호 두께 변경
+        // 패링 가능 여부 및 알림 효과 갱신
         UpdateParryIndicator(center);
 
         // 변경된 길이와 방향에 따라 노란색 호 갱신
@@ -328,7 +328,7 @@ public class ParryRange : MonoBehaviour
         }
         else
         {
-            // 경직 시작
+            // 패링 실패 시 경직 시작
             StartStun();
 
             // 패링 실패 효과음 재생
@@ -351,13 +351,13 @@ public class ParryRange : MonoBehaviour
 
         stunVisualActive = true;
 
-        // 경직 시간에 맞춰 DAMAGED 애니메이션 재생
+        // 경직 애니메이션 실행
         if (stunAnimation != null)
         {
             stunAnimation.PlayStun(stunDuration);
         }
 
-        // 경직 색상 적용
+        // 회색 경직 효과 적용
         if (playerHitEffect != null)
         {
             playerHitEffect.SetStunned(true);
@@ -372,7 +372,7 @@ public class ParryRange : MonoBehaviour
 
         stunVisualActive = false;
 
-        // 애니메이션 재생 속도 복구 및 IDLE 재생
+        // 애니메이션 복구
         if (stunAnimation != null)
         {
             stunAnimation.EndStun(playIdle);
@@ -417,7 +417,7 @@ public class ParryRange : MonoBehaviour
         directionLine.loop = false;
         directionLine.positionCount = segments + 1;
 
-        // 패링 가능 여부에 따라 표시할 호의 각도 변경
+        // 패링 가능 여부에 따라 호의 각도 변경
         float displayAngle = canParry
             ? activeArcAngle
             : parryAngle;
@@ -448,12 +448,27 @@ public class ParryRange : MonoBehaviour
         }
     }
 
-    // 패링 가능 여부에 따른 노란색 호 두께 변경
+    // 패링 가능 여부에 따른 노란색 호 변경
     private void UpdateParryIndicator(Vector2 center)
     {
-        // 경직 상태라면 패링 가능 표시 차단
-        canParry =
-            !IsStunned && HasParryableProjectile(center);
+        PlayerHealth playerHealth =
+            GetComponentInParent<PlayerHealth>();
+
+        // 현재 패링 가능 여부 확인
+        bool newCanParry =
+            (playerHealth == null || !playerHealth.IsDead)
+            && !IsStunned
+            && HasParryableProjectile(center);
+
+        // 패링 불가능에서 가능 상태로 전환되는 순간
+        if (newCanParry && !canParry)
+        {
+            // 노란색 범위가 커지는 순간 효과음 재생
+            SoundManager.Instance?.PlayParryReady();
+        }
+
+        // 현재 패링 가능 상태 갱신
+        canParry = newCanParry;
 
         // 패링 가능하면 두께 증가
         float width = canParry

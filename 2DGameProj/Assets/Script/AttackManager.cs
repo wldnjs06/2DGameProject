@@ -9,7 +9,6 @@ public class AttackManager : MonoBehaviour
     [SerializeField] private float roundStartDelay = 2f;
     [SerializeField] private float roundClearDelay = 2f;
 
-    // 라운드 클리어 효과음 재생 지연 시간
     [Min(0f)]
     [SerializeField] private float roundClearSoundDelay = 0.5f;
 
@@ -38,8 +37,9 @@ public class AttackManager : MonoBehaviour
     private bool isGameOver = false;
     private bool isVictory = false;
 
-    // 현재 발사된 투사체
-    private GameObject currentProjectile;
+    // 현재 발사된 모든 투사체 관리
+    private List<GameObject> activeProjectiles =
+        new List<GameObject>();
 
     // 공격 유형 순환 인덱스
     private int attackTypeIndex = 0;
@@ -54,10 +54,8 @@ public class AttackManager : MonoBehaviour
     public bool IsGameOver => isGameOver;
     public bool IsVictory => isVictory;
 
-    // 전체 라운드 수
     public int MaxRound => maxRound;
 
-    // 전체 적의 수
     public int TotalEnemies =>
         enemies != null ? enemies.Length : 0;
 
@@ -175,7 +173,7 @@ public class AttackManager : MonoBehaviour
                 // 말풍선을 이용한 공격 예고
                 yield return PreviewAttackOrder(attackPlan);
 
-                // 결정된 공격 계획에 따라 순차 공격
+                // 일정 간격으로 공격 실행
                 yield return ExecuteAttackOrder(attackPlan);
 
                 // 라운드 종료 조건 확인
@@ -210,8 +208,7 @@ public class AttackManager : MonoBehaviour
                     0f, roundClearDelay
                 );
 
-                // 효과음 지연 시간이 전체 대기 시간을
-                // 초과하지 않도록 제한
+                // 효과음 지연 시간 제한
                 float soundDelay = Mathf.Clamp(
                     roundClearSoundDelay,
                     0f,
@@ -233,7 +230,6 @@ public class AttackManager : MonoBehaviour
                 float remainingDelay =
                     totalDelay - soundDelay;
 
-                // 남은 시간만큼 대기
                 if (remainingDelay > 0f)
                 {
                     yield return new WaitForSeconds(
@@ -253,8 +249,8 @@ public class AttackManager : MonoBehaviour
 
     private void InitializeRound()
     {
-        // 남아 있는 투사체 제거
-        RemoveCurrentProjectile();
+        // 남아 있는 모든 투사체 제거
+        RemoveAllProjectiles();
 
         // 페이즈 초기화
         currentPhase = 1;
@@ -302,7 +298,7 @@ public class AttackManager : MonoBehaviour
             }
         }
 
-        // Fisher-Yates Shuffle을 이용한
+        // Fisher-Yates Shuffle
         // 공격 순서 무작위 결정
         for (int i = attackOrder.Count - 1; i > 0; i--)
         {
@@ -394,18 +390,21 @@ public class AttackManager : MonoBehaviour
     }
 
     // ========================================
-    // 공격 순서에 따른 순차 공격 실행
+    // 일정 간격으로 공격 실행
     // ========================================
 
     private IEnumerator ExecuteAttackOrder(
         List<PlannedAttack> attackPlan)
     {
-        foreach (PlannedAttack attack in attackPlan)
+        for (int i = 0; i < attackPlan.Count; i++)
         {
+            PlannedAttack attack = attackPlan[i];
+
             // 게임 또는 라운드 종료 조건 확인
             if (playerHealth.IsDead ||
                 AreAllEnemiesDead())
             {
+                RemoveAllProjectiles();
                 yield break;
             }
 
@@ -421,8 +420,18 @@ public class AttackManager : MonoBehaviour
             }
 
             // 미리 결정한 공격 발사
-            currentProjectile =
+            GameObject projectile =
                 attack.enemy.Fire(attack.projectilePrefab);
+
+            // 생성된 투사체를 리스트에 저장
+            if (projectile != null)
+            {
+                activeProjectiles.Add(projectile);
+            }
+            else
+            {
+                continue;
+            }
 
             Debug.Log(
                 "ROUND " + currentRound +
@@ -431,31 +440,44 @@ public class AttackManager : MonoBehaviour
                 " / " + attack.attackType
             );
 
-            // 현재 투사체가 사라질 때까지 대기
-            // 한 번에 하나의 투사체만 존재하도록 제한
-            while (currentProjectile != null &&
-                   currentProjectile.activeInHierarchy &&
-                   !playerHealth.IsDead)
+            // 마지막 공격이 아니라면 일정 시간 대기
+            if (i < attackPlan.Count - 1)
             {
-                yield return null;
+                float nextAttackTime =
+                    Time.time + Mathf.Max(0f, attackInterval);
+
+                // 이전 투사체의 상태와 관계없이
+                // 지정된 시간만 대기
+                while (Time.time < nextAttackTime)
+                {
+                    if (playerHealth.IsDead ||
+                        AreAllEnemiesDead())
+                    {
+                        RemoveAllProjectiles();
+                        yield break;
+                    }
+
+                    yield return null;
+                }
             }
-
-            // 플레이어 사망 시 남아 있는 투사체 제거
-            if (playerHealth.IsDead)
-            {
-                RemoveCurrentProjectile();
-                yield break;
-            }
-
-            currentProjectile = null;
-
-            // 모든 적이 사망한 경우 공격 종료
-            if (AreAllEnemiesDead())
-                yield break;
-
-            // 다음 적의 공격까지 대기
-            yield return new WaitForSeconds(attackInterval);
         }
+
+        // 모든 공격이 발사된 이후
+        // 남아 있는 투사체가 처리될 때까지 대기
+        while (HasActiveProjectiles())
+        {
+            if (playerHealth.IsDead ||
+                AreAllEnemiesDead())
+            {
+                RemoveAllProjectiles();
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        // 투사체 목록 정리
+        RemoveAllProjectiles();
     }
 
     // ========================================
@@ -491,7 +513,6 @@ public class AttackManager : MonoBehaviour
         {
             case 1:
 
-                // 일반 공격
                 availableTypes = new AttackType[]
                 {
                     AttackType.Normal
@@ -501,7 +522,6 @@ public class AttackManager : MonoBehaviour
 
             case 2:
 
-                // 일반 공격, 빠른 공격
                 availableTypes = new AttackType[]
                 {
                     AttackType.Normal,
@@ -512,7 +532,6 @@ public class AttackManager : MonoBehaviour
 
             case 3:
 
-                // 일반 공격, 빠른 공격, 강화 공격
                 availableTypes = new AttackType[]
                 {
                     AttackType.Normal,
@@ -524,7 +543,6 @@ public class AttackManager : MonoBehaviour
 
             case 4:
 
-                // 모든 공격 유형 사용
                 availableTypes = new AttackType[]
                 {
                     AttackType.Normal,
@@ -537,7 +555,7 @@ public class AttackManager : MonoBehaviour
 
             default:
 
-                // 5라운드부터는 모든 공격 유형을
+                // 5라운드부터 모든 공격 유형을
                 // 첫 페이즈부터 무작위로 사용
                 availableTypes = new AttackType[]
                 {
@@ -558,7 +576,6 @@ public class AttackManager : MonoBehaviour
                 attackTypeIndex % availableTypes.Length
             ];
 
-        // 다음 공격 유형으로 이동
         attackTypeIndex++;
 
         return selectedType;
@@ -607,8 +624,6 @@ public class AttackManager : MonoBehaviour
         if (enemyHealth == null)
             return false;
 
-        // 사망한 적이 화면에 남아 있어도
-        // 살아 있는 적의 수에서 제외
         return !enemyHealth.IsDead;
     }
 
@@ -643,17 +658,38 @@ public class AttackManager : MonoBehaviour
     }
 
     // ========================================
-    // 남아 있는 투사체 제거
+    // 남아 있는 활성 투사체 확인
     // ========================================
 
-    private void RemoveCurrentProjectile()
+    private bool HasActiveProjectiles()
     {
-        if (currentProjectile != null)
+        foreach (GameObject projectile in activeProjectiles)
         {
-            Destroy(currentProjectile);
+            if (projectile != null &&
+                projectile.activeInHierarchy)
+            {
+                return true;
+            }
         }
 
-        currentProjectile = null;
+        return false;
+    }
+
+    // ========================================
+    // 남아 있는 모든 투사체 제거
+    // ========================================
+
+    private void RemoveAllProjectiles()
+    {
+        foreach (GameObject projectile in activeProjectiles)
+        {
+            if (projectile != null)
+            {
+                Destroy(projectile);
+            }
+        }
+
+        activeProjectiles.Clear();
     }
 
     // ========================================
@@ -670,7 +706,7 @@ public class AttackManager : MonoBehaviour
         isVictory = false;
 
         // 남아 있는 투사체 및 말풍선 제거
-        RemoveCurrentProjectile();
+        RemoveAllProjectiles();
         HideAllIndicators();
 
         // 게임 오버 효과음 재생
@@ -693,7 +729,7 @@ public class AttackManager : MonoBehaviour
         isVictory = true;
 
         // 남아 있는 투사체 및 말풍선 제거
-        RemoveCurrentProjectile();
+        RemoveAllProjectiles();
         HideAllIndicators();
 
         // 게임 클리어 효과음 재생

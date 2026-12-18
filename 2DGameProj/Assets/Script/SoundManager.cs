@@ -11,6 +11,7 @@ public class SoundManager : MonoBehaviour
     [SerializeField] private AudioClip playerHitSound;
     [SerializeField] private AudioClip parrySound;
     [SerializeField] private AudioClip parryFailClip;
+    [SerializeField] private AudioClip parryReadySound;
 
     [Header("Game Result Sound Effects")]
     [SerializeField] private AudioClip roundClearSound;
@@ -36,6 +37,9 @@ public class SoundManager : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float parryFailVolume = 0.7f;
 
+    [Range(0f, 1f)]
+    [SerializeField] private float parryReadyVolume = 0.6f;
+
     [Header("Game Result Volume Settings")]
     [Range(0f, 1f)]
     [SerializeField] private float roundClearVolume = 0.8f;
@@ -54,11 +58,18 @@ public class SoundManager : MonoBehaviour
     [Range(0.5f, 3f)]
     [SerializeField] private float parryFailPitch = 1.5f;
 
-    // 기존 효과음 재생용 AudioSource
+    [Header("Parry Ready Speed Settings")]
+    [Range(0.5f, 3f)]
+    [SerializeField] private float parryReadyPitch = 1f;
+
+    // 기본 효과음 재생용 AudioSource
     private AudioSource audioSource;
 
     // 패링 실패 전용 AudioSource
     private AudioSource parryFailSource;
+
+    // 패링 가능 알림 전용 AudioSource
+    private AudioSource parryReadySource;
 
     // ========================================
     // 초기화
@@ -77,22 +88,32 @@ public class SoundManager : MonoBehaviour
 
         audioSource = GetComponent<AudioSource>();
 
-        // 2D 효과음 설정
+        // 기본 2D 효과음 설정
         audioSource.playOnAwake = false;
         audioSource.loop = false;
         audioSource.spatialBlend = 0f;
 
         // 패링 실패 전용 AudioSource 생성
-        parryFailSource =
+        parryFailSource = CreateEffectSource();
+
+        // 패링 가능 알림 전용 AudioSource 생성
+        parryReadySource = CreateEffectSource();
+    }
+
+    // 독립적인 효과음 재생용 AudioSource 생성
+    private AudioSource CreateEffectSource()
+    {
+        AudioSource source =
             gameObject.AddComponent<AudioSource>();
 
-        parryFailSource.playOnAwake = false;
-        parryFailSource.loop = false;
-        parryFailSource.spatialBlend = 0f;
+        source.playOnAwake = false;
+        source.loop = false;
+        source.spatialBlend = 0f;
 
-        // 기존 AudioSource와 동일한 AudioMixer 사용
-        parryFailSource.outputAudioMixerGroup =
+        source.outputAudioMixerGroup =
             audioSource.outputAudioMixerGroup;
+
+        return source;
     }
 
     // ========================================
@@ -126,20 +147,22 @@ public class SoundManager : MonoBehaviour
     // 패링 실패 효과음
     public void PlayParryFail()
     {
-        if (parryFailClip == null || parryFailSource == null)
-            return;
-
-        // 패링 실패 효과음의 재생 속도 설정
-        parryFailSource.pitch = parryFailPitch;
-
-        // 기존 AudioSource의 볼륨 및 음소거 상태 반영
-        parryFailSource.volume = audioSource.volume;
-        parryFailSource.mute = audioSource.mute;
-
-        // 패링 실패 효과음 재생
-        parryFailSource.PlayOneShot(
+        PlayPitchedSound(
+            parryFailSource,
             parryFailClip,
-            parryFailVolume
+            parryFailVolume,
+            parryFailPitch
+        );
+    }
+
+    // 패링 가능 상태 진입 효과음
+    public void PlayParryReady()
+    {
+        PlayPitchedSound(
+            parryReadySource,
+            parryReadySound,
+            parryReadyVolume,
+            parryReadyPitch
         );
     }
 
@@ -187,8 +210,35 @@ public class SoundManager : MonoBehaviour
         if (clip == null || audioSource == null)
             return;
 
-        // 여러 효과음이 동시에 재생될 수 있도록 설정
         audioSource.PlayOneShot(clip, volume);
+    }
+
+    // ========================================
+    // 피치 조절 효과음 재생
+    // ========================================
+
+    private void PlayPitchedSound(
+        AudioSource source,
+        AudioClip clip,
+        float volume,
+        float pitch)
+    {
+        if (source == null ||
+            clip == null ||
+            audioSource == null)
+        {
+            return;
+        }
+
+        // 재생 속도 설정
+        source.pitch = pitch;
+
+        // 기존 AudioSource의 볼륨 및 음소거 상태 반영
+        source.volume = audioSource.volume;
+        source.mute = audioSource.mute;
+
+        // 효과음 재생
+        source.PlayOneShot(clip, volume);
     }
 
     private void OnDestroy()
