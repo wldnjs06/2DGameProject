@@ -4,6 +4,15 @@ using System.Collections.Generic;
 
 public class AttackManager : MonoBehaviour
 {
+    [Header("Game Start UI")]
+    [SerializeField] private GameObject startPanel;
+    [SerializeField] private GameObject gameStatusPanel;
+
+    private bool hasGameStarted = false;
+    private bool isInitialized = false;
+
+    public bool HasGameStarted => hasGameStarted;
+
     [Header("Round Settings")]
     [SerializeField] private int maxRound = 5;
     [SerializeField] private float roundStartDelay = 2f;
@@ -100,11 +109,23 @@ public class AttackManager : MonoBehaviour
     }
 
     // ========================================
-    // 게임 시작
+    // 게임 초기화
     // ========================================
 
     private void Start()
     {
+        // 게임 시작 화면 표시
+        if (startPanel != null)
+        {
+            startPanel.SetActive(true);
+        }
+
+        // 게임 상태 UI 숨기기
+        if (gameStatusPanel != null)
+        {
+            gameStatusPanel.SetActive(false);
+        }
+
         // 필수 객체 및 공격 프리팹 연결 확인
         if (playerHealth == null ||
             enemies == null ||
@@ -132,8 +153,47 @@ public class AttackManager : MonoBehaviour
             }
         }
 
+        // 모든 공격 예고 말풍선 숨기기
+        HideAllIndicators();
+
+        // 초기화 완료
+        isInitialized = true;
+
+        // 시작 버튼을 누르기 전까지 GameLoop 실행하지 않음
+    }
+
+    // ========================================
+    // 게임 시작 버튼
+    // ========================================
+
+    public void StartGame()
+    {
+        // 초기화 오류 및 중복 시작 방지
+        if (!isInitialized ||
+            hasGameStarted ||
+            isGameOver)
+        {
+            return;
+        }
+
+        hasGameStarted = true;
+
+        // 시작 화면 숨기기
+        if (startPanel != null)
+        {
+            startPanel.SetActive(false);
+        }
+
+        // 게임 상태 UI 표시
+        if (gameStatusPanel != null)
+        {
+            gameStatusPanel.SetActive(true);
+        }
+
         // 전체 게임 진행 시작
         StartCoroutine(GameLoop());
+
+        Debug.Log("GAME START");
     }
 
     // ========================================
@@ -446,7 +506,7 @@ public class AttackManager : MonoBehaviour
                 float nextAttackTime =
                     Time.time + Mathf.Max(0f, attackInterval);
 
-                // 이전 투사체의 상태와 관계없이
+                // 이전 투사체 상태와 관계없이
                 // 지정된 시간만 대기
                 while (Time.time < nextAttackTime)
                 {
@@ -462,7 +522,7 @@ public class AttackManager : MonoBehaviour
             }
         }
 
-        // 모든 공격이 발사된 이후
+        // 모든 공격 발사 이후
         // 남아 있는 투사체가 처리될 때까지 대기
         while (HasActiveProjectiles())
         {

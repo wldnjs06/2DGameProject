@@ -4,6 +4,8 @@ using System.Collections;
 
 public class ParryRange : MonoBehaviour
 {
+    private AttackManager attackManager;
+
     [Header("Parry Stun Settings")]
     [SerializeField] private float stunDuration = 0.3f;
 
@@ -98,6 +100,8 @@ public class ParryRange : MonoBehaviour
 
         // 파란색 원의 기존 두께 저장
         originalWidth = rangeLine.widthMultiplier;
+
+        attackManager = FindFirstObjectByType<AttackManager>();
     }
 
     void Update()
@@ -144,6 +148,13 @@ public class ParryRange : MonoBehaviour
 
             // 패링 판정
             TryParry();
+        }
+
+        // 게임 시작 전 입력 차단
+        if (attackManager != null &&
+            !attackManager.HasGameStarted)
+        {
+            return;
         }
     }
 
